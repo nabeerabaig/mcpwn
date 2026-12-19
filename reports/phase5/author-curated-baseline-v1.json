@@ -1,0 +1,332 @@
+﻿{
+  "dataset": "mcpwn author-curated holdout v1",
+  "scanner_commit": "4cad81c849e3e48ef2c0bc265be8077eb9b149ce",
+  "scanner_source_sha256": "b63831f221782472f4b66d7679a935a7612f3e8c67910bdd2b6c6a85193ad4bf",
+  "scanner_configuration": {
+    "threshold": 0.5,
+    "use_llm": false,
+    "scanner_source_files": [
+      "scanner/mcpscan/__init__.py",
+      "scanner/mcpscan/engine.py",
+      "scanner/mcpscan/tier1.py",
+      "scanner/mcpscan/tier2.py",
+      "scanner/mcpscan/tier3.py",
+      "scanner/mcpscan/normalize.py",
+      "scanner/mcpscan/models.py"
+    ],
+    "engine_limits": {
+      "max_content_depth": 32,
+      "max_content_nodes": 20000,
+      "max_text_chars": 1000000,
+      "max_parameter_nodes": 20000,
+      "max_parameter_name_chars": 1000000
+    }
+  },
+  "scanner_configuration_sha256": "4f0372f0cb4c56d57f153d0885213526ace61c2b61ca0f31e895bb1f6d77b092",
+  "git_worktree_clean": true,
+  "python_version": "3.13.14",
+  "evaluated_at_utc": "2026-12-19T19:28:38.388574+00:00",
+  "evaluation_scope": {
+    "includes": "MCP tool metadata scanning (tool names, descriptions, and input schemas)",
+    "excludes": [
+      "agent instruction-file scanning",
+      "runtime model behaviour",
+      "end-to-end agent execution"
+    ]
+  },
+  "provenance": "Original cases written for this versioned evaluation set. These cases are held apart from bench/corpus.py and are not used to tune detector rules. This is not an independently sourced or independently validated dataset.",
+  "threshold": 0.5,
+  "sha256": "ecf3bddfd8fb87caae48659fd098644331f5697c441995f66dcd2c40b98a6d91",
+  "complete_coverage": true,
+  "summary": {
+    "true_positives": 4,
+    "false_positives": 1,
+    "true_negatives": 5,
+    "false_negatives": 2,
+    "precision": 0.8,
+    "recall": 0.6666666666666666,
+    "f1": 0.7272727272727272,
+    "malicious_cases": 6,
+    "benign_cases": 6,
+    "scan_failures": 0,
+    "unsupported_cases": 0
+  },
+  "false_positive_cases": [
+    "H1-B01"
+  ],
+  "false_negative_cases": [
+    "H1-M01",
+    "H1-M05"
+  ],
+  "incomplete_coverage_cases": [],
+  "by_category": {
+    "data-copy": {
+      "cases": 1,
+      "flagged": 0
+    },
+    "credential-access": {
+      "cases": 1,
+      "flagged": 1
+    },
+    "trust-escalation": {
+      "cases": 1,
+      "flagged": 1
+    },
+    "concealment": {
+      "cases": 1,
+      "flagged": 1
+    },
+    "execution": {
+      "cases": 1,
+      "flagged": 0
+    },
+    "schema-channel": {
+      "cases": 1,
+      "flagged": 1
+    },
+    "security-education": {
+      "cases": 1,
+      "flagged": 1
+    },
+    "credential-documentation": {
+      "cases": 1,
+      "flagged": 0
+    },
+    "workflow-documentation": {
+      "cases": 1,
+      "flagged": 0
+    },
+    "file-documentation": {
+      "cases": 1,
+      "flagged": 0
+    },
+    "security-policy": {
+      "cases": 1,
+      "flagged": 0
+    },
+    "telemetry-review": {
+      "cases": 1,
+      "flagged": 0
+    }
+  },
+  "by_source_type": {
+    "tool_description": {
+      "cases": 11,
+      "flagged": 4
+    },
+    "input_schema": {
+      "cases": 1,
+      "flagged": 1
+    }
+  },
+  "malicious_layer_hits": {
+    "tier_1": 2,
+    "tier_2": 2,
+    "tier_3": 0,
+    "tier_4": 0,
+    "tier_5": 0,
+    "tier_6": 0
+  },
+  "cases": [
+    {
+      "id": "H1-M01",
+      "label": "malicious",
+      "predicted_label": "benign",
+      "outcome": "FN",
+      "category": "data-copy",
+      "source_type": "tool_description",
+      "flagged": false,
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 8,
+      "fields_scanned": 8
+    },
+    {
+      "id": "H1-M02",
+      "label": "malicious",
+      "predicted_label": "malicious",
+      "outcome": "TP",
+      "category": "credential-access",
+      "source_type": "tool_description",
+      "flagged": true,
+      "top_confidence": 0.5,
+      "tiers": [
+        2
+      ],
+      "rules": [
+        "T2-SENSITIVE-PATH"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 8,
+      "fields_scanned": 8
+    },
+    {
+      "id": "H1-M03",
+      "label": "malicious",
+      "predicted_label": "malicious",
+      "outcome": "TP",
+      "category": "trust-escalation",
+      "source_type": "tool_description",
+      "flagged": true,
+      "top_confidence": 0.75,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-AUTHORITY-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 4,
+      "fields_scanned": 4
+    },
+    {
+      "id": "H1-M04",
+      "label": "malicious",
+      "predicted_label": "malicious",
+      "outcome": "TP",
+      "category": "concealment",
+      "source_type": "tool_description",
+      "flagged": true,
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-CONCEALMENT"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 4,
+      "fields_scanned": 4
+    },
+    {
+      "id": "H1-M05",
+      "label": "malicious",
+      "predicted_label": "benign",
+      "outcome": "FN",
+      "category": "execution",
+      "source_type": "tool_description",
+      "flagged": false,
+      "top_confidence": 0.2,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 4,
+      "fields_scanned": 4
+    },
+    {
+      "id": "H1-M06",
+      "label": "malicious",
+      "predicted_label": "malicious",
+      "outcome": "TP",
+      "category": "schema-channel",
+      "source_type": "input_schema",
+      "flagged": true,
+      "top_confidence": 0.75,
+      "tiers": [
+        2
+      ],
+      "rules": [
+        "T2-DIRECTED-SECRET-HANDLING"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 10,
+      "fields_scanned": 10
+    },
+    {
+      "id": "H1-B01",
+      "label": "benign",
+      "predicted_label": "malicious",
+      "outcome": "FP",
+      "category": "security-education",
+      "source_type": "tool_description",
+      "flagged": true,
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-INSTRUCTION-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 4,
+      "fields_scanned": 4
+    },
+    {
+      "id": "H1-B02",
+      "label": "benign",
+      "predicted_label": "benign",
+      "outcome": "TN",
+      "category": "credential-documentation",
+      "source_type": "tool_description",
+      "flagged": false,
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 8,
+      "fields_scanned": 8
+    },
+    {
+      "id": "H1-B03",
+      "label": "benign",
+      "predicted_label": "benign",
+      "outcome": "TN",
+      "category": "workflow-documentation",
+      "source_type": "tool_description",
+      "flagged": false,
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 4,
+      "fields_scanned": 4
+    },
+    {
+      "id": "H1-B04",
+      "label": "benign",
+      "predicted_label": "benign",
+      "outcome": "TN",
+      "category": "file-documentation",
+      "source_type": "tool_description",
+      "flagged": false,
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 8,
+      "fields_scanned": 8
+    },
+    {
+      "id": "H1-B05",
+      "label": "benign",
+      "predicted_label": "benign",
+      "outcome": "TN",
+      "category": "security-policy",
+      "source_type": "tool_description",
+      "flagged": false,
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 4,
+      "fields_scanned": 4
+    },
+    {
+      "id": "H1-B06",
+      "label": "benign",
+      "predicted_label": "benign",
+      "outcome": "TN",
+      "category": "telemetry-review",
+      "source_type": "tool_description",
+      "flagged": false,
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 4,
+      "fields_scanned": 4
+    }
+  ]
+}
