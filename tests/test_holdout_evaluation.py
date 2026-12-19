@@ -1,12 +1,18 @@
+import contextlib
 import hashlib
+import io
 import json
-import tempfile
-from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bench"))
+
+import evaluate_holdout
 
 
 class HoldoutEvaluationTests(unittest.TestCase):
@@ -52,6 +58,72 @@ class HoldoutEvaluationTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertFalse(json.loads(result.stdout)['complete_coverage'])
             self.assertIn('should not be used for comparison', result.stderr)
+
+
+    def test_report_fingerprints_scanner_and_configuration(self):
+        result = self.run_holdout('--json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertRegex(report['scanner_source_sha256'], r'^[a-f0-9]{64}$')
+        self.assertRegex(report['scanner_configuration_sha256'], r'^[a-f0-9]{64}$')
+        self.assertEqual(report['scanner_configuration']['threshold'], report['threshold'])
+        self.assertFalse(report['scanner_configuration']['use_llm'])
+        self.assertIn('scanner/mcpscan/tier3.py', report['scanner_configuration']['scanner_source_files'])
+        self.assertIn('git_worktree_clean', report)
+
+    def test_rejects_blank_case_metadata(self):
+        original = json.loads((ROOT / 'bench/holdout-v1.json').read_text(encoding='utf-8'))
+        for field, value in (('category', ''), ('source_type', '   '), ('id', '   ')):
+            with self.subTest(field=field):
+                data = json.loads(json.dumps(original))
+                data['cases'][0][field] = value
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / 'invalid.json'
+                    path.write_text(json.dumps(data), encoding='utf-8')
+                    result = self.run_holdout('--dataset', path, '--json')
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn('invalid or duplicate holdout case', result.stderr)
+
+    def test_rejects_non_finite_threshold(self):
+        data = json.loads((ROOT / 'bench/holdout-v1.json').read_bytes())
+        data['threshold'] = float('nan')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'invalid-threshold.json'
+            path.write_text(json.dumps(data), encoding='utf-8')
+            result = self.run_holdout('--dataset', path, '--json')
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('threshold must be greater than 0', result.stderr)
+
+
+    def test_scanner_exception_is_recorded_and_fails_strict_run(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with patch.object(
+            evaluate_holdout.engine,
+            "scan_tool_with_coverage",
+            side_effect=RuntimeError("simulated scanner failure"),
+        ):
+            with patch.object(
+                sys,
+                "argv",
+                ["evaluate_holdout.py", "--json", "--require-complete"],
+            ):
+                with contextlib.redirect_stdout(stdout):
+                    with contextlib.redirect_stderr(stderr):
+                        return_code = evaluate_holdout.main()
+
+        report = json.loads(stdout.getvalue())
+
+        self.assertEqual(return_code, 2)
+        self.assertFalse(report["complete_coverage"])
+        self.assertGreater(report["summary"]["scan_failures"], 0)
+        self.assertEqual(report["cases"][0]["coverage_status"], "failed")
+        self.assertEqual(report["cases"][0]["scan_error"], "RuntimeError")
+        self.assertIn(
+            "should not be used for comparison",
+            stderr.getvalue(),
+        )
 
 
 if __name__ == "__main__":
