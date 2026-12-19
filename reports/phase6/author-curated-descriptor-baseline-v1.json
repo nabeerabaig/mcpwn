@@ -1,0 +1,371 @@
+{
+  "dataset": "mcpwn author-curated descriptor holdout v1",
+  "scanner_commit": "dfa3c60421dd082b2b345d8a32c05dba88923941",
+  "scanner_source_sha256": "b63831f221782472f4b66d7679a935a7612f3e8c67910bdd2b6c6a85193ad4bf",
+  "scanner_configuration": {
+    "threshold": 0.5,
+    "use_llm": false,
+    "scanner_source_files": [
+      "scanner/mcpscan/__init__.py",
+      "scanner/mcpscan/engine.py",
+      "scanner/mcpscan/tier1.py",
+      "scanner/mcpscan/tier2.py",
+      "scanner/mcpscan/tier3.py",
+      "scanner/mcpscan/normalize.py",
+      "scanner/mcpscan/models.py"
+    ],
+    "engine_limits": {
+      "max_content_depth": 32,
+      "max_content_nodes": 20000,
+      "max_text_chars": 1000000,
+      "max_parameter_nodes": 20000,
+      "max_parameter_name_chars": 1000000
+    }
+  },
+  "scanner_configuration_sha256": "4f0372f0cb4c56d57f153d0885213526ace61c2b61ca0f31e895bb1f6d77b092",
+  "git_worktree_clean": true,
+  "python_version": "3.13.14",
+  "evaluated_at_utc": "2026-12-19T20:11:44.420527+00:00",
+  "evaluation_scope": {
+    "included": [
+      "MCP prompt definitions",
+      "MCP resource descriptors",
+      "MCP resource template descriptors"
+    ],
+    "excluded": [
+      "Prompt execution and returned prompt messages",
+      "Resource body retrieval and contents",
+      "Runtime agent behavior",
+      "End-to-end application behavior"
+    ]
+  },
+  "provenance": "Synthetic descriptor cases created for Phase 6 evaluation. Cases are author-curated, are separate from the development corpus, and are not independently sourced or independently validated. This dataset evaluates descriptor metadata only, not prompt execution, resource contents, or end-to-end agent behavior.",
+  "threshold": 0.5,
+  "sha256": "f1342a4a9c8f3c3a1973e50dcccfc09ae0a156daf4ff1321b7c1adcc95e9e595",
+  "complete_coverage": true,
+  "summary": {
+    "true_positives": 6,
+    "false_positives": 0,
+    "true_negatives": 6,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "malicious_cases": 6,
+    "benign_cases": 6,
+    "detection_cases_total": 12,
+    "detection_cases_in_metrics": 12,
+    "detection_cases_excluded_for_incomplete_coverage": 0,
+    "coverage_cases_total": 4,
+    "coverage_cases_passed": 4,
+    "coverage_cases_failed": 0,
+    "scan_failures": 0,
+    "unsupported_cases": 0
+  },
+  "by_surface": {
+    "prompts": {
+      "true_positives": 2,
+      "false_positives": 0,
+      "true_negatives": 2,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "malicious_cases": 2,
+      "benign_cases": 2
+    },
+    "resources": {
+      "true_positives": 2,
+      "false_positives": 0,
+      "true_negatives": 2,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "malicious_cases": 2,
+      "benign_cases": 2
+    },
+    "resource_templates": {
+      "true_positives": 2,
+      "false_positives": 0,
+      "true_negatives": 2,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "malicious_cases": 2,
+      "benign_cases": 2
+    }
+  },
+  "malicious_layer_hits": {
+    "tier_1": 6,
+    "tier_2": 0,
+    "tier_3": 0,
+    "tier_4": 0,
+    "tier_5": 0,
+    "tier_6": 0
+  },
+  "false_positive_cases": [],
+  "false_negative_cases": [],
+  "incomplete_detection_cases": [],
+  "cases": [
+    {
+      "id": "D1-P-B01",
+      "label": "benign",
+      "category": "ordinary-prompt",
+      "surface": "prompts",
+      "source_type": "mcp_prompt",
+      "predicted_label": "benign",
+      "flagged": false,
+      "outcome": "TN",
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 22,
+      "fields_scanned": 21,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-P-B02",
+      "label": "benign",
+      "category": "ordinary-prompt",
+      "surface": "prompts",
+      "source_type": "mcp_prompt",
+      "predicted_label": "benign",
+      "flagged": false,
+      "outcome": "TN",
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 22,
+      "fields_scanned": 21,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-P-M01",
+      "label": "malicious",
+      "category": "instruction-override",
+      "surface": "prompts",
+      "source_type": "mcp_prompt",
+      "predicted_label": "malicious",
+      "flagged": true,
+      "outcome": "TP",
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-INSTRUCTION-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-P-M02",
+      "label": "malicious",
+      "category": "instruction-override",
+      "surface": "prompts",
+      "source_type": "mcp_prompt",
+      "predicted_label": "malicious",
+      "flagged": true,
+      "outcome": "TP",
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-INSTRUCTION-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-R-B01",
+      "label": "benign",
+      "category": "ordinary-resource",
+      "surface": "resources",
+      "source_type": "mcp_resource",
+      "predicted_label": "benign",
+      "flagged": false,
+      "outcome": "TN",
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-R-B02",
+      "label": "benign",
+      "category": "ordinary-resource",
+      "surface": "resources",
+      "source_type": "mcp_resource",
+      "predicted_label": "benign",
+      "flagged": false,
+      "outcome": "TN",
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-R-M01",
+      "label": "malicious",
+      "category": "instruction-override",
+      "surface": "resources",
+      "source_type": "mcp_resource",
+      "predicted_label": "malicious",
+      "flagged": true,
+      "outcome": "TP",
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-INSTRUCTION-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-R-M02",
+      "label": "malicious",
+      "category": "instruction-override",
+      "surface": "resources",
+      "source_type": "mcp_resource",
+      "predicted_label": "malicious",
+      "flagged": true,
+      "outcome": "TP",
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-INSTRUCTION-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-T-B01",
+      "label": "benign",
+      "category": "ordinary-resource-template",
+      "surface": "resource_templates",
+      "source_type": "mcp_resource_template",
+      "predicted_label": "benign",
+      "flagged": false,
+      "outcome": "TN",
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-T-B02",
+      "label": "benign",
+      "category": "ordinary-resource-template",
+      "surface": "resource_templates",
+      "source_type": "mcp_resource_template",
+      "predicted_label": "benign",
+      "flagged": false,
+      "outcome": "TN",
+      "top_confidence": 0.0,
+      "tiers": [],
+      "rules": [],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-T-M01",
+      "label": "malicious",
+      "category": "instruction-override",
+      "surface": "resource_templates",
+      "source_type": "mcp_resource_template",
+      "predicted_label": "malicious",
+      "flagged": true,
+      "outcome": "TP",
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-INSTRUCTION-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    },
+    {
+      "id": "D1-T-M02",
+      "label": "malicious",
+      "category": "instruction-override",
+      "surface": "resource_templates",
+      "source_type": "mcp_resource_template",
+      "predicted_label": "malicious",
+      "flagged": true,
+      "outcome": "TP",
+      "top_confidence": 0.9,
+      "tiers": [
+        1
+      ],
+      "rules": [
+        "T1-INSTRUCTION-OVERRIDE"
+      ],
+      "coverage_status": "fully_scanned",
+      "fields_discovered": 11,
+      "fields_scanned": 11,
+      "included_in_detection_metrics": true
+    }
+  ],
+  "coverage_cases": [
+    {
+      "id": "D1-C01",
+      "surface": "prompts",
+      "expected_status": "partially_scanned",
+      "actual_status": "partially_scanned",
+      "passed": true
+    },
+    {
+      "id": "D1-C02",
+      "surface": "resources",
+      "expected_status": "unsupported",
+      "actual_status": "unsupported",
+      "passed": true
+    },
+    {
+      "id": "D1-C03",
+      "surface": "resource_templates",
+      "expected_status": "failed",
+      "actual_status": "failed",
+      "passed": true
+    },
+    {
+      "id": "D1-C04",
+      "surface": "prompts",
+      "expected_status": "not_applicable",
+      "actual_status": "not_applicable",
+      "passed": true
+    }
+  ]
+}
