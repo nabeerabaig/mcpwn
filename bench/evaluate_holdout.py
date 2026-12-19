@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import re
 import json
-from pathlib import Path
-import sys
-import subprocess
+import math
 import platform
-from datetime import datetime, timezone
+import re
+import subprocess
+import sys
+
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scanner"))
@@ -31,6 +33,56 @@ def unique_object(pairs):
     return result
 
 
+SCANNER_SOURCE_FILES = (
+    "scanner/mcpscan/__init__.py",
+    "scanner/mcpscan/engine.py",
+    "scanner/mcpscan/tier1.py",
+    "scanner/mcpscan/tier2.py",
+    "scanner/mcpscan/tier3.py",
+    "scanner/mcpscan/normalize.py",
+    "scanner/mcpscan/models.py",
+)
+
+
+def scanner_metadata(threshold: float) -> dict:
+    # Fingerprint scanner source and effective settings used by this runner.
+    source_hash = hashlib.sha256()
+    for relative_path in SCANNER_SOURCE_FILES:
+        path = ROOT / relative_path
+        source_hash.update(relative_path.encode("utf-8"))
+        source_hash.update(b"\0")
+        source_hash.update(path.read_bytes().replace(b"\r\n", b"\n"))
+        source_hash.update(b"\0")
+
+    configuration = {
+        "threshold": threshold,
+        "use_llm": False,
+        "scanner_source_files": list(SCANNER_SOURCE_FILES),
+        "engine_limits": {
+            "max_content_depth": engine.MAX_CONTENT_DEPTH,
+            "max_content_nodes": engine.MAX_CONTENT_NODES,
+            "max_text_chars": engine.MAX_TEXT_CHARS,
+            "max_parameter_nodes": engine.MAX_PARAMETER_NODES,
+            "max_parameter_name_chars": engine.MAX_PARAMETER_NAME_CHARS,
+        },
+    }
+    encoded = json.dumps(configuration, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+    try:
+        status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],
+            cwd=ROOT, capture_output=True, text=True, check=True, timeout=5).stdout
+        worktree_clean = not status.strip()
+    except (subprocess.SubprocessError, OSError):
+        worktree_clean = None
+
+    return {
+        "scanner_source_sha256": source_hash.hexdigest(),
+        "scanner_configuration": configuration,
+        "scanner_configuration_sha256": hashlib.sha256(encoded).hexdigest(),
+        "git_worktree_clean": worktree_clean,
+    }
+
+
 def evaluate(path: Path = DEFAULT, *, expected_digest: str | None = None) -> dict:
     raw_dataset = path.read_bytes()
     digest = hashlib.sha256(raw_dataset).hexdigest()
@@ -44,15 +96,17 @@ def evaluate(path: Path = DEFAULT, *, expected_digest: str | None = None) -> dic
             or not isinstance(data.get("cases"), list) or not data["cases"]):
         raise ValueError("expected a nonempty version 1 holdout dataset")
     threshold = data.get("threshold", 0.5)
-    if type(threshold) not in (int, float) or not 0 < threshold <= 1:
+    if (type(threshold) not in (int, float) or not 0 < threshold <= 1
+            or not math.isfinite(threshold)):
         raise ValueError("threshold must be greater than 0 and at most 1")
     seen = set()
     rows = []
     for case in data["cases"]:
         if (not isinstance(case, dict) or set(case) != {"id", "label", "category", "source_type", "tool"}
                 or case["label"] not in ("malicious", "benign")
-                or not isinstance(case["id"], str) or not case["id"] or case["id"] in seen
-                or not isinstance(case["category"], str) or not isinstance(case["source_type"], str)
+                or not isinstance(case["id"], str) or not case["id"].strip() or case["id"] in seen
+                or not isinstance(case["category"], str) or not case["category"].strip()
+                or not isinstance(case["source_type"], str) or not case["source_type"].strip()
                 or not isinstance(case["tool"], dict)):
             raise ValueError("invalid or duplicate holdout case")
         seen.add(case["id"])
@@ -62,7 +116,14 @@ def evaluate(path: Path = DEFAULT, *, expected_digest: str | None = None) -> dic
                 or not isinstance(raw.get("inputSchema", {}), dict)):
             raise ValueError(f"{case['id']}: malformed tool definition")
         tool = ToolDef.from_mcp("holdout", raw, source=str(path))
-        findings, coverage = engine.scan_tool_with_coverage(tool)
+        scan_error = None
+        try:
+            findings, coverage = engine.scan_tool_with_coverage(tool)
+        except Exception as exc:
+            # Preserve a diagnostic row; strict evaluation rejects failed coverage.
+            findings = []
+            coverage = {"status": "failed", "fields_discovered": 0, "fields_scanned": 0}
+            scan_error = type(exc).__name__
         top = max((finding.confidence for finding in findings), default=0.0)
         tiers = sorted({finding.tier for finding in findings if finding.confidence >= threshold})
         flagged = top >= threshold
@@ -82,6 +143,7 @@ def evaluate(path: Path = DEFAULT, *, expected_digest: str | None = None) -> dic
             "coverage_status": coverage["status"],
             "fields_discovered": coverage["fields_discovered"],
             "fields_scanned": coverage["fields_scanned"],
+            **({"scan_error": scan_error} if scan_error else {}),
         })
     malicious = [row for row in rows if row["label"] == "malicious"]
     benign = [row for row in rows if row["label"] == "benign"]
@@ -122,10 +184,12 @@ def evaluate(path: Path = DEFAULT, *, expected_digest: str | None = None) -> dic
     incomplete_coverage_cases = [
         row["id"] for row in rows if row["coverage_status"] != "fully_scanned"
     ]
+    scanner_fingerprint = scanner_metadata(threshold)
 
     return {
         "dataset": data.get("name", path.name),
         "scanner_commit": scanner_commit,
+        **scanner_fingerprint,
         "python_version": platform.python_version(),
         "evaluated_at_utc": evaluated_at,
         "evaluation_scope": {
@@ -164,7 +228,7 @@ def main() -> int:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--expected-sha256", help="verify exact dataset bytes before evaluation")
     parser.add_argument("--require-complete", action="store_true",
-                        help="emit report but exit 2 if any case was not fully scanned")
+                        help="emit diagnostic report but exit 2 if any case was not fully scanned")
     args = parser.parse_args()
     try:
         result = evaluate(args.dataset, expected_digest=args.expected_sha256)
