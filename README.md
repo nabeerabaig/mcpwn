@@ -58,24 +58,27 @@ python3 scanner/run.py proxy --server-name x --block-critical -- npx some-server
 
 ## Use with other agents
 
-Use the standalone CLI with Python 3.11+. The Claude Code plugin still works as before; the other clients do not need to load a Claude plugin.
+See [Agent connectors](connectors/) for standalone launchers and setup instructions for Antigravity, Codex, OpenCode, Hermes Agent, and DeepSeek Harness. These provide CLI/config support only; they are not native agent plugins. The existing Claude Code plugin is unchanged.
+
+Use the standalone CLI with Python 3.11+. The other clients do not need to load a Claude plugin.
 
 | Client | `--client` | Supported config discovery |
 |---|---|---|
 | Claude, Cursor, VS Code, Windsurf | `legacy` (default for scans) | Existing JSON locations |
+| Google Antigravity | `antigravity` | Workspace `.agents/mcp_config.json`, `~/.gemini/config/mcp_config.json`, and legacy `~/.gemini/antigravity/mcp_config.json`; `mcpServers` with `command`/`args`/`env` or `serverUrl`/`url` + `headers` (`httpUrl`/`sseUrl` and SSE are skipped) |
 | Gemini CLI | `gemini` | Project and user `.gemini/settings.json` (`command` or `httpUrl`; legacy `url`/SSE is skipped) |
-| OpenCode | `opencode` | Project and user `opencode.json` / `.jsonc`, plus `OPENCODE_CONFIG` and `OPENCODE_CONFIG_DIR` overrides as candidate paths |
-| Codex | `codex` | Project `.codex/config.toml` and `$CODEX_HOME/config.toml` (default `~/.codex`) |
+| OpenCode | `opencode` | V2 `mcp.servers` and V1 direct `mcp` entries; project `opencode.json(c)` and `.opencode/opencode.json(c)`, user `~/.config/opencode/opencode.json(c)`, plus `OPENCODE_CONFIG` and `OPENCODE_CONFIG_DIR` overrides as candidate paths |
+| Codex | `codex` | Project `.codex/config.toml` and `$CODEX_HOME/config.toml` (default `~/.codex`); requires Python 3.11+ `tomllib` |
 | Hermes Agent | `hermes` | `$HERMES_HOME/config.yaml` (default `~/.hermes`); requires PyYAML |
-| DeepSeek Harness | `deepseek` | Literal `@deepseek-ai/dsh-mcp-client` entries in `cordis.yml` and `cordis.patch.yml`, including profile patch files under `$DSH_HOME` (default `~/.dsh`); requires PyYAML |
-| Other clients | `--config PATH` | Explicit JSON/JSONC, TOML or YAML containing a supported MCP server block (`mcpServers`, `servers`, `mcp`, or `mcp_servers`), or use `--tools-json` |
+| DeepSeek Harness | `deepseek` | Literal `@deepseek-ai/dsh-mcp-client` entries in project `cordis.yml`/`cordis.patch.yml`, `$DSH_HOME/cordis.patch.yml`, and `$DSH_HOME/profiles/*/cordis.patch.yml` (default `~/.dsh`); requires PyYAML; dynamic `!!js` tags are rejected |
+| Other clients | `--config PATH` | Explicit JSON/JSONC, TOML or YAML containing a supported MCP server block (`mcpServers`, `servers`, `mcp`/`mcp.servers`, or `mcp_servers`), or use `--tools-json` |
 
 ```bash
 # Optional: only needed for YAML configs (Hermes and DeepSeek)
 python3 -m pip install PyYAML
 
 # Discovery only: no processes launched, no network connections opened
-python3 scanner/run.py inventory --format json
+python3 scanner/run.py inventory --format json --show-paths
 python3 scanner/run.py inventory --client deepseek --strict
 
 # Inspect tool definitions from a reviewed config
@@ -86,7 +89,9 @@ python3 scanner/run.py scan --config /path/to/opencode.jsonc --only docs
 python3 scanner/run.py scan --tools-json saved_tools.json
 ```
 
-`inventory` lists eligible server names, transports and config paths but omits command lines, headers, URLs and environment values. Discovery does not reproduce each client's config precedence, profile activation, or per-tool filters. When multiple files define the same server, use `--config` to select the one you intend to scan. Client-managed OAuth, variable interpolation, custom working directories, and legacy SSE are not supported. DeepSeek YAML with dynamic tags such as `!!js` is rejected, not evaluated. Use a plain static config or an exported tool list in these cases. New client discovery is opt-in for live scans; inventory defaults to all known clients. **Only live-scan servers and configs you trust.**
+On Windows, use `py -3 -B` instead of `python3 -B` for the standalone CLI or connectors; see [connectors/README.md](connectors/README.md) for per-client Windows examples.
+
+`inventory` lists eligible server names, transports and config paths but omits command lines, headers, URLs and environment values. `--show-paths` reports whether each candidate is a `file`, `not a file`, `missing`, or `unavailable`; check notes for parse diagnostics. Discovery does not reproduce each client's config precedence, profile activation, OAuth defaults, or per-tool filters. OpenCode system/managed config files are not scanned, and the Antigravity `~/.gemini/antigravity/mcp_config.json` path is retained for older installations but is not listed in current official documentation. When multiple files define the same server, use `--config` to select the one you intend to scan. Explicit client-managed OAuth, variable interpolation, custom working directories, environment inheritance, remote execution environments, and legacy SSE are skipped with diagnostics. DeepSeek YAML with dynamic tags such as `!!js` is rejected, not evaluated. Use a plain static config or an exported tool list in these cases. New client discovery is opt-in for live scans; inventory defaults to all known clients. **Only live-scan servers and configs you trust.**
 
 ## Save tool definitions and scan them offline
 

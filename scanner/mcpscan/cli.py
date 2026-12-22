@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import chains as chains_mod
 from . import audit_html, dynamic, engine, pinning, portfolio, proxy, report, repo_files, sandbox, snapshot, tier3
-from .discovery import CLIENTS, discover
+from .discovery import CLIENTS, client_paths, config_path_status, discover
 from .mcp_client import McpError, fetch_inventory, fetch_tools
 from .models import Finding, ServerSpec, ToolDef, SEVERITY_ORDER, validate_tool_raw
 
@@ -454,12 +454,23 @@ def cmd_snapshot(args) -> int:
 def cmd_inventory(args) -> int:
     notes: list[str] = []
     paths = [Path(p) for p in args.config] if args.config is not None else None
-    specs = discover(paths, Path(args.project_dir), client=args.client, notes=notes)
+    project = Path(args.project_dir)
+    specs = discover(paths, project, client=args.client, notes=notes)
+    config_paths = []
+    if args.show_paths:
+        candidates = paths if paths is not None else client_paths(args.client, project)
+        for candidate in candidates:
+            config_paths.append({"path": str(candidate), "status": config_path_status(candidate)})
     # Do not echo command lines, URLs, environment variables, or headers.
     rows = [{"name": spec.name, "transport": spec.transport, "source": spec.source} for spec in specs]
     if args.format == "json":
-        print(json.dumps({"servers": rows, "notes": notes}, indent=2))
+        result = {"servers": rows, "notes": notes}
+        if args.show_paths:
+            result["config_paths"] = config_paths
+        print(json.dumps(result, indent=2))
     else:
+        for config in config_paths:
+            print(f"config [{config['status']}]: {config['path']}")
         for row in rows:
             print(f"{row['name']} ({row['transport']}) — {row['source']}")
         if not rows:
@@ -490,6 +501,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--config", nargs="+", help="read only the given files")
     p.add_argument("--format", choices=["text", "json"], default="text")
     p.add_argument("--strict", action="store_true", help="fail if any config has diagnostics")
+    p.add_argument("--show-paths", action="store_true", help="show candidate config paths and whether they exist")
     p.set_defaults(fn=cmd_inventory)
 
     p = sub.add_parser("audit", help="audit multiple projects from saved snapshots, offline")
