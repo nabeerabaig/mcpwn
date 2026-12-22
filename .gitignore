@@ -8,3 +8,4 @@ venv/
 
 # Locally generated release evidence
 /release-evidence/
+/release-evidence-connectors/
