@@ -4,3 +4,4 @@
 /bench/upstream/mcp_git_tools.json -text
 /bench/upstream/catalog-snap/*.json -text
 /bench/holdout-descriptors-v1.json -text
+/bench/holdout-v1.json -text
