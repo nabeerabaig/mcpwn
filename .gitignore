@@ -5,3 +5,6 @@ __pycache__/
 # Local Python environments
 .venv/
 venv/
+
+# Locally generated release evidence
+/release-evidence/
