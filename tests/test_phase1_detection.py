@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scanner'))
-from mcpscan import engine, repo_files, tier2
+from mcpscan import engine, repo_files, tier1, tier2
 from mcpscan.models import ToolDef
 
 CORPUS = ROOT / 'tests/fixtures/prompt_injection_cases'
