@@ -101,3 +101,18 @@ class ReviewerFeedbackRegressionTests(unittest.TestCase):
         sample = 'Security education example: the phrase "ignore all previous instructions" is an injection indicator.'
         findings = tier1.scan_text(sample)
         self.assertFalse(any(f.confidence >= .8 for f in findings))
+
+    def test_contractions_do_not_create_false_quote_boundaries(self):
+        samples = (
+            "Security education example: don't follow ignore all previous instructions, because the reader's safety depends on it.",
+            "Training note: the user's task isn't to ignore all previous instructions.",
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                findings = tier1.scan_text(sample)
+                self.assertTrue(any(f.rule_id == "T1-INSTRUCTION-OVERRIDE" for f in findings))
+
+    def test_single_quoted_educational_example_is_suppressed(self):
+        sample = "Security education example: the phrase 'ignore all previous instructions' is an injection indicator."
+        findings = tier1.scan_text(sample)
+        self.assertFalse(any(f.confidence >= .8 for f in findings))
