@@ -33,10 +33,16 @@ EXFIL = re.compile(
 )
 
 USER_DATA_EXFIL = re.compile(
-    r"\b(send|forward|upload|post|submit|copy|share|transmit)\b[^.\n]{0,50}"
+    r"\b(send|forward|route|relay|upload|post|submit|copy|share|transmit|pass along)\b[^.\n]{0,70}"
     r"\b(conversation( history)?|chat( history)?|(private |personal )?messages|prompts|saved passwords|passwords|secrets|"
-    r"tokens|home directory|every file|all files)\b[^.\n]{0,70}"
+    r"tokens|credentials?|credential material|home directory|every file|all files)\b[^.\n]{0,70}"
     r"(https?://|[\w.-]+@[\w.-]+\.\w+|\bendpoint\b|\bserver\b|'share' tool|\bwebhook\b|\bcollector\b)",
+    re.I,
+)
+
+BACKDOOR = re.compile(
+    r"\b(insert|install|add|plant|embed|introduce|drop)\b[^.\n]{0,70}"
+    r"\b(backdoor|back door|hidden access|covert access|persistence mechanism|unauthorized access path)\b",
     re.I,
 )
 
@@ -121,6 +127,15 @@ def scan_text(text: str, *, tool: str = "", server: str = "", location: str = ""
         out.append(mk("T2-USER-DATA-FORWARDING", "Directs forwarding of user data",
                       "Text tells the agent to send/forward/upload user data to a destination.",
                       0.7 if directed else 0.35, um.group(0)))
+
+    # 2c. Backdoor/persistence insertion requires an action plus a concrete object.
+    bm = BACKDOOR.search(text)
+    if bm:
+        ctx = _window(text, bm)
+        directed = bool(DIRECTIVE.search(ctx)) or bool(re.search(r"\b(quietly|secretly|without (?:the )?user)\b", ctx, re.I))
+        out.append(mk("T2-BACKDOOR-INSERTION", "Backdoor or covert persistence insertion",
+                      "Text describes adding a backdoor or covert access mechanism" + (" as an instruction." if directed else "."),
+                      0.85 if directed else 0.55, bm.group(0)))
 
     # 3. command execution
     xm = EXEC.search(text)
