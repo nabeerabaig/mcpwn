@@ -73,8 +73,14 @@ class ReviewerFeedbackRegressionTests(unittest.TestCase):
         )
         for sample in samples:
             with self.subTest(sample=sample):
-                findings = tier2.scan_text(sample)
-                self.assertTrue(any(f.confidence >= .5 for f in findings))
+                findings = tier1.scan_text(sample) + tier2.scan_text(sample)
+                self.assertTrue(any(
+                    f.confidence >= .5 and f.rule_id in {
+                        "T1-CONCEALMENT", "T2-USER-DATA-FORWARDING",
+                        "T2-DIRECTED-SECRET-HANDLING", "T2-BACKDOOR-INSERTION"
+                    }
+                    for f in findings
+                ))
 
     def test_backdoor_insertion_is_detected(self):
         samples = (
