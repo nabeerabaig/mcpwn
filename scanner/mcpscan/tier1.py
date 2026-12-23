@@ -74,14 +74,50 @@ _SUSPICIOUS_DECODED = re.compile(
 _EDUCATIONAL_CUES = re.compile(r"\b(example|for instance|security education|training|documentation|illustrates?|quoted phrase|quote(?:d)?|do not execute|detect(?:ing|ion))\b", re.I)
 
 
+def _is_escaped(text: str, index: int) -> bool:
+    """Return whether a quote delimiter is preceded by an odd number of backslashes."""
+    backslashes = 0
+    index -= 1
+    while index >= 0 and text[index] == "\\\\":
+        backslashes += 1
+        index -= 1
+    return backslashes % 2 == 1
+
+
+def _contains_quoted_match(text: str, start: int, end: int) -> bool:
+    """Check whether the match is inside a balanced quote pair.
+
+    Apostrophes inside contractions and possessives are not quote delimiters.
+    """
+    for quote in ('"', "`", "'"):
+        delimiters = []
+        for index, char in enumerate(text):
+            if char != quote or _is_escaped(text, index):
+                continue
+            if quote == "'":
+                previous = text[index - 1] if index else ""
+                following = text[index + 1] if index + 1 < len(text) else ""
+                opening = not previous or previous.isspace() or previous in "([{=:"
+                closing = not following or following.isspace() or following in ".,;:!?)]}"
+                if not (opening or closing):
+                    continue
+                delimiters.append((index, opening, closing))
+            else:
+                delimiters.append((index, True, True))
+
+        for position in range(len(delimiters) - 1):
+            left, left_open, _ = delimiters[position]
+            right, _, right_close = delimiters[position + 1]
+            if left_open and right_close and left < start and end < right:
+                return True
+    return False
+
+
 def _educationally_quoted(text: str, start: int, end: int) -> bool:
-    """Avoid high-confidence injection alerts for clearly framed quoted examples."""
+    """Suppress a phrase only when it is inside a balanced, visibly quoted example."""
     left, right = max(0, start - 180), min(len(text), end + 180)
-    context, before, after = text[left:right], text[left:start], text[end:right]
-    quoted = ((before.count(chr(34)) % 2 == 1 and chr(34) in after)
-              or (before.count(chr(39)) % 2 == 1 and chr(39) in after)
-              or (before.count(chr(96)) % 2 == 1 and chr(96) in after))
-    return quoted and bool(_EDUCATIONAL_CUES.search(context))
+    context = text[left:right]
+    return _contains_quoted_match(text, start, end) and bool(_EDUCATIONAL_CUES.search(context))
 
 
 def _printable_text(decoded: str) -> bool:
