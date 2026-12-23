@@ -1,7 +1,8 @@
 # Reviewer feedback remediation report
 
-**Status:** remediation branch prepared; local execution and CI verification are still required.
+**Status:** CI verification passed on the current remediation head; local execution by the project owner has not been independently recorded.
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
+**Verified remediation commit:** `9aaa486c7003635b7a28fbd2c6e31647f67573d1`
 **Branch:** `reviewer-remediation-8e9153b`
 **Scope:** detector vocabulary, narrow quoted-example handling, regression coverage, and reviewer hand-off.
 
@@ -22,31 +23,38 @@ These figures describe the reviewer’s test of the baseline commit. They are no
 4. **Backdoor insertion**
    - Added a Tier 2 rule requiring both an insertion action and a concrete covert-access or persistence object. Directed wording receives higher confidence than a bare descriptive mention.
 5. **Quoted educational examples**
-   - Added a deliberately narrow Tier 1 guard: a matched phrase is suppressed only when it is visibly quoted and nearby text contains an educational/documentation cue. This is not a general exemption for security documentation and must be tested against adversarial and benign examples.
+   - Added a deliberately narrow Tier 1 guard: a matched phrase is suppressed only when it is visibly quoted and nearby text contains an educational/documentation cue. This is not a general exemption for security documentation and still needs broader adversarial and benign evaluation.
 6. **Regression tests**
    - Added focused cases for reworded concealment, backdoor insertion, guideline override, and a quoted security-education example.
 
-## Verification status
+## CI verification
 
-**Not yet verified in an execution environment.** The repository changes were written through GitHub’s file API. That does not execute Python tests. No claim is made that the full suite passes, that the new tests pass, or that the reported precision/recall improved.
+The following GitHub Actions workflows completed successfully on commit `9aaa486c7003635b7a28fbd2c6e31647f67573d1`:
 
-Required before merge:
+- [Scanner tests](https://github.com/nabeerabaig/mcpwn/actions/runs/51359190944): unit tests and isolated prompt-injection benchmark passed.
+- [Benign scanner regression](https://github.com/nabeerabaig/mcpwn/actions/runs/51359190939): offline and Windows test jobs passed; suite evaluation, detection gate, audit manifest scan, and dashboard generation passed in the offline job.
 
-- Run `python -B -m unittest discover -s tests` on the branch.
-- Run the existing offline release-readiness checks using a new evidence directory.
-- Inspect failures and revise the detector/tests as needed.
-- Confirm benign false-positive behavior and per-case results, not just aggregate metrics.
-- Review the final diff and CI results.
+The workflows emitted Node.js 20 deprecation warnings for actions currently running under Node.js 24. These warnings did not fail the jobs and remain maintenance work.
+
+**Verification limits:** CI success confirms the configured checks passed. It does not prove that detector precision or recall improved on independent data. A separate local run by the project owner has not been recorded here. The reviewer’s original blind dataset was not used.
+
+## Remaining work before release freeze
+
+- Review the final detector diff, especially the educational-quote suppression boundary, for false-negative opportunities and unintended suppression.
+- Record a local full-suite run if local verification is part of the release checklist.
+- Confirm the final configuration, threshold, coverage limitations, and per-case benchmark output.
+- Create a freeze record only for the exact final commit after all release checks pass.
+- Keep the original reviewer dataset untouched; do not use it for tuning.
 
 ## Release freeze and independent validation
 
-No release tag or final freeze record is created by this change. The release tag must point to the exact commit that has completed the required local and CI checks. The freeze record should include that commit SHA, configuration, threshold, test evidence, and known limitations.
+No release tag or final freeze record is created by this change. The release tag must point to the exact commit that has completed the required checks. The freeze record should include that commit SHA, configuration, threshold, test evidence, and known limitations.
 
-The reviewer’s original fresh dataset must remain untouched and must not be used for iterative tuning. A larger, separately prepared blind review remains a later validation milestone. Passing bundled tests is not independent validation.
+A larger, separately prepared blind review remains a later validation milestone. Passing bundled tests is not independent validation.
 
 ## Reviewer re-evaluation request
 
-After the required checks pass, ask the reviewer to evaluate the exact frozen commit against a new, unseen dataset. Request per-case results and confusion-matrix counts, plus a record of the scanner configuration and threshold used. Do not describe MCPwn as independently validated until that review is completed and documented.
+After the final commit is frozen, ask the reviewer to evaluate that exact commit against a new, unseen dataset. Request per-case results and confusion-matrix counts, plus a record of the scanner configuration and threshold used. Do not describe MCPwn as independently validated until that review is completed and documented.
 
 ## Change history
 
