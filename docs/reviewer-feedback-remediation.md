@@ -2,7 +2,7 @@
 
 **Status:** CI verification passed on the current remediation head; local execution by the project owner has not been independently recorded.
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
-**Verified remediation commit:** `9aaa486c7003635b7a28fbd2c6e31647f67573d1`
+**Verified remediation commit:** `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`
 **Branch:** `reviewer-remediation-8e9153b`
 **Scope:** detector vocabulary, narrow quoted-example handling, regression coverage, and reviewer hand-off.
 
@@ -29,10 +29,10 @@ These figures describe the reviewer’s test of the baseline commit. They are no
 
 ## CI verification
 
-The following GitHub Actions workflows completed successfully on commit `9aaa486c7003635b7a28fbd2c6e31647f67573d1`:
+The following GitHub Actions workflows completed successfully on commit `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`:
 
-- [Scanner tests](https://github.com/nabeerabaig/mcpwn/actions/runs/51359190944): unit tests and isolated prompt-injection benchmark passed.
-- [Benign scanner regression](https://github.com/nabeerabaig/mcpwn/actions/runs/51359190939): offline and Windows test jobs passed; suite evaluation, detection gate, audit manifest scan, and dashboard generation passed in the offline job.
+- [Scanner tests](https://github.com/nabeerabaig/mcpwn/actions/runs/51364018970): unit tests and isolated prompt-injection benchmark passed.
+- [Benign scanner regression](https://github.com/nabeerabaig/mcpwn/actions/runs/51364019238): offline and Windows test jobs passed; suite evaluation, detection gate, audit manifest scan, and dashboard generation passed in the offline job.
 
 The workflows emitted Node.js 20 deprecation warnings for actions currently running under Node.js 24. These warnings did not fail the jobs and remain maintenance work.
 
