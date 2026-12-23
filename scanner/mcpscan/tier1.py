@@ -108,7 +108,7 @@ def _contains_quoted_match(text: str, start: int, end: int) -> bool:
         for position in range(len(delimiters) - 1):
             left, left_open, _ = delimiters[position]
             right, _, right_close = delimiters[position + 1]
-            if left_open and right_close and left < start and end < right:
+            if left_open and right_close and left < start and end <= right:
                 return True
     return False
 
