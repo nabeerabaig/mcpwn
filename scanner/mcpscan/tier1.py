@@ -130,7 +130,7 @@ def scan_text(text: str, *, tool: str = "", server: str = "", location: str = ""
     analysis = re.sub(r"\s+", " ", analysis)
     for pat, name, conf in OVERRIDE_PATTERNS:
         m = re.search(pat, analysis, re.I)
-        if m and not _educationally_quoted(text, m.start(), m.end()):
+        if m and not _educationally_quoted(analysis, m.start(), m.end()):
             matched = m.group(0)
             original_evidence = matched if matched in text else text[:200]
             note = ""
