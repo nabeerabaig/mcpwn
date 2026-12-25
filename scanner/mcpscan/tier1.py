@@ -119,7 +119,7 @@ def _educationally_quoted(text: str, start: int, end: int) -> bool:
         return False
     # Restrict framing to the same sentence/clause. A cue in an earlier,
     # unrelated sentence must not excuse a suspicious quoted instruction.
-    boundary = max(text.rfind(mark, 0, start) for mark in ".!?;\\n")
+    boundary = max(text.rfind(mark, 0, start) for mark in ".!?;\n")
     context = text[max(boundary + 1, start - 120):start]
     return bool(_EDUCATIONAL_CUES.search(context))
 
