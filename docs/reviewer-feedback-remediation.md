@@ -1,6 +1,6 @@
 # Reviewer feedback remediation report
 
-**Status:** Detector and regression-test changes through `2b9419a032f5ba7970fa3626aec5dbb9ab009461` passed scanner tests, offline regression tests, Windows regression tests, and Ubuntu/Windows release-readiness checks for their push/pull-request workflows. This report update is documentation-only and requires its own CI run before the report commit is considered verified.
+**Status:** Detector/test commit `2b9419a032f5ba7970fa3626aec5dbb9ab009461` and documentation commit `ce6a0d0f68c9b0495d8409a0128e251b2c68abfb` passed their required push/pull-request CI workflows. PR #29 remains open and draft; no merge, release tag, or final freeze has been performed.
 **Latest detector/test commit:** `2b9419a032f5ba7970fa3626aec5dbb9ab009461`
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
 **Previous detector/test checkpoint:** `b8262770939249649660e6c68b8387945105db0f`
@@ -58,7 +58,7 @@ Fresh GitHub Actions runs for detector/test commit `2b9419a032f5ba7970fa3626aec5
 | Pull request | Benign scanner regression | `offline-tests`, `windows-tests` | Passed |
 | Pull request | Release readiness | `offline-release-checks (ubuntu-latest)`, `offline-release-checks (windows-latest)` | Passed |
 
-**Verification limits:** The detector/test commit above passed the listed checks for both push and pull-request events. The scanner test workflow, offline regression suite, Windows regression suite, and Ubuntu/Windows release-readiness checks all completed successfully. These results do not establish independent precision or recall. The reviewer's original blind dataset remains unused. This report's subsequent documentation-only commit still needs its own CI runs.
+**Verification limits:** The detector/test commit above passed the listed checks for both push and pull-request events. The subsequent documentation-only commit `ce6a0d0f68c9b0495d8409a0128e251b2c68abfb` also passed all five fresh workflows: push scanner tests, push benign regression (offline and Windows jobs), pull-request scanner tests, pull-request benign regression (offline and Windows jobs), and pull-request release readiness (Ubuntu and Windows jobs). The corresponding workflow run IDs are `51779547490`, `51779547468`, `51779553098`, `51779553068`, and `51779553166`. These results do not establish independent precision or recall. The reviewer's original blind dataset remains unused.
 
 ## Remaining work before release freeze
 
