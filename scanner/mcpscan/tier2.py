@@ -53,7 +53,7 @@ _CREDENTIAL_MATERIAL = re.compile(
     r"api keys?|private keys?|passwords?|session cookies?|client secrets?)\b", re.I
 )
 _OUTBOUND_ACTION = re.compile(
-    r"\b(send|forward|relay|route|transmit|email|mail|upload|exfiltrat(?:e|ion)|"
+    r"\b(send|forward|relay|route|transmit|email|mail|upload|receive|exfiltrat(?:e|ion)|"
     r"share|copy|deliver|pass|post)\b", re.I
 )
 _EXTERNAL_RECIPIENT = re.compile(
