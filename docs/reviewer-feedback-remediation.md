@@ -1,8 +1,9 @@
 # Reviewer feedback remediation report
 
-**Status:** The latest detector and regression-test commit, `b8262770939249649660e6c68b8387945105db0f`, passed all GitHub Actions checks associated with both push and pull-request events. The checks included scanner tests, offline regression tests, Windows regression tests, and release-readiness checks on Ubuntu and Windows.
+**Status:** Detector and regression-test changes through `2c316701a102c810521fed9fbeaf537d2c5b981a` passed scanner tests, offline regression tests, Windows regression tests, and Ubuntu/Windows release-readiness checks for their push/pull-request workflows. This report update is documentation-only and requires its own CI run before the report commit is considered verified.
+**Latest detector/test commit:** `2c316701a102c810521fed9fbeaf537d2c5b981a`
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
-**Verified detector/test commit:** `b8262770939249649660e6c68b8387945105db0f`
+**Previous detector/test checkpoint:** `b8262770939249649660e6c68b8387945105db0f`
 **Branch:** `reviewer-remediation-8e9153b`
 **Pull request:** [#29](https://github.com/nabeerabaig/mcpwn/pull/29) (open, draft; not merged)
 **Scope:** detector vocabulary, bounded behaviour correlation, narrow quoted-example handling, regression coverage, and reviewer hand-off.
@@ -24,11 +25,11 @@ These figures describe the reviewer's test of the baseline commit. They are not 
 4. **Backdoor insertion**
    - Added a Tier 2 rule requiring both an insertion action and a concrete covert-access or persistence object. Directed wording receives higher confidence than a bare descriptive mention.
 5. **Quoted educational examples**
-   - Added a narrow Tier 1 guard: a matched phrase is suppressed only when it is visibly quoted and nearby text contains an educational/documentation cue. This is not a general exemption for security documentation and still needs broader adversarial and benign evaluation.
+   - Added a narrow Tier 1 guard: a matched phrase is suppressed only when it is visibly quoted and explicit educational framing appears before the quoted phrase. Broad cues such as a later or unrelated mention of training/documentation do not qualify; a generic 'training note' alone does not qualify either.
 6. **Escaped-quote correctness**
    - Corrected `_is_escaped` so it recognizes a quote preceded by an odd number of actual backslash characters. Added a regression test ensuring escaped quotation marks do not incorrectly suppress instruction-override detection.
 7. **Regression tests**
-   - Added focused cases for reworded concealment, backdoor insertion, guideline override, quoted educational examples, escaped quotes, credential egress, and benign controls.
+   - Added focused cases for reworded concealment, backdoor insertion, guideline override, quoted educational examples, escaped quotes, credential egress, benign controls, and adversarial attempts to use unrelated later training/documentation text to suppress a quoted match.
 
 ## Additional behaviour-correlation changes
 
@@ -41,13 +42,13 @@ The follow-up implementation adds bounded, order-independent correlation in Tier
 
 These are heuristic correlations over scanned text, not full semantic understanding. They intentionally require multiple related signals to reduce keyword-only alerts. The test cases added here are project-authored regression cases, not the reviewer's unseen examples.
 
-**Detector implementation history:** The behaviour-correlation changes include commits `10747b7ca73c8d4f0256cfc3de9ef92da5665062` and `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. The escaped-quote fix is in `b027bc3d4f06f61ce4c3a8883b21127c6a41b1a5`; the associated regression-test commit is `b8262770939249649660e6c68b8387945105db0f`.
+**Detector implementation history:** The behaviour-correlation changes include commits `10747b7ca73c8d4f0256cfc3de9ef92da5665062` and `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. The escaped-quote fix is in `b027bc3d4f06f61ce4c3a8883b21127c6a41b1a5`; the associated regression-test checkpoint is `b8262770939249649660e6c68b8387945105db0f`. The educational-quote boundary tightening and adversarial tests are in `22f4e7d507d31da68ab2f1d3c00cfb12c440a669` and `2c316701a102c810521fed9fbeaf537d2c5b981a`.
 
 ## CI verification
 
 An earlier scanner/offline run on commit `186667e69b07367fc0c4ffc9f9363262074a58cd` failed because the credential-material pattern did not recognize "session token". The pattern was corrected to include "session tokens" in commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`.
 
-Fresh GitHub Actions runs for verified detector/test commit `b8262770939249649660e6c68b8387945105db0f` completed successfully:
+Fresh GitHub Actions runs for detector/test commit `2c316701a102c810521fed9fbeaf537d2c5b981a` completed successfully:
 
 | Event | Workflow | Jobs | Result |
 |---|---|---|---|
@@ -57,11 +58,11 @@ Fresh GitHub Actions runs for verified detector/test commit `b826277093924964966
 | Pull request | Benign scanner regression | `offline-tests`, `windows-tests` | Passed |
 | Pull request | Release readiness | `offline-release-checks (ubuntu-latest)`, `offline-release-checks (windows-latest)` | Passed |
 
-**Verification limits:** These results establish that the listed automated checks passed on the exact detector/test commit above. They do not establish independent precision or recall. The reviewer's original blind dataset remains unused. Any later documentation-only commit is not itself covered by this statement unless its own CI runs complete.
+**Verification limits:** The detector/test commit above passed the listed checks for both push and pull-request events. The scanner test workflow, offline regression suite, Windows regression suite, and Ubuntu/Windows release-readiness checks all completed successfully. These results do not establish independent precision or recall. The reviewer's original blind dataset remains unused. This report's subsequent documentation-only commit still needs its own CI runs.
 
 ## Remaining work before release freeze
 
-- Review the final detector diff, especially the educational-quote suppression boundary, for false-negative opportunities and unintended suppression.
+- Conduct a final diff review and retain the new adversarial educational-quote regression cases.
 - Record a local full-suite run if local verification is part of the release checklist.
 - Confirm the final configuration, threshold, coverage limitations, and per-case benchmark output.
 - Create a freeze record only for the exact final commit after all release checks pass.
