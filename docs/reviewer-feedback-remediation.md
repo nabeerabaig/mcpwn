@@ -1,6 +1,6 @@
 # Reviewer feedback remediation report
 
-**Status:** Follow-up CI exposed one regression-test gap; a targeted fix for session-token recognition is committed and awaits a fresh CI result. Do not treat the current head as verified until all required jobs pass.
+**Status:** Detector changes at commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be` passed scanner tests, offline regression tests, Windows regression tests, and release-readiness checks in GitHub Actions. The documentation-only follow-up commit does not change detector code.
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
 **Current follow-up commit:** `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`
 **Branch:** `reviewer-remediation-8e9153b`
@@ -46,9 +46,9 @@ Earlier CI passed on commit `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`, but that
 
 On commit `186667e69b07367fc0c4ffc9f9363262074a58cd`, the scanner test and offline regression jobs failed because the new order-independent credential-egress test did not recognize the phrase "session token". The other newly added cases ran, and the bundled prompt-injection benchmark reported 12 true positives, 0 false negatives, 0 false positives, and 5 true negatives; this small bundled benchmark is not the reviewer’s independent dataset.
 
-The cause was a vocabulary omission, not a CI environment issue. The credential-material pattern now explicitly includes "session tokens" in commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. Fresh CI results for that commit have not yet been confirmed.
+The cause was a vocabulary omission, not a CI environment issue. The credential-material pattern now explicitly includes "session tokens" in commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. Fresh CI for that detector commit completed successfully: scanner tests passed on push and pull-request events; offline and Windows regression jobs passed on both events; and release-readiness checks passed on Ubuntu and Windows.
 
-**Verification limits:** The latest follow-up is not verified until scanner tests, offline tests, Windows tests, and release readiness complete successfully. CI results do not establish independent precision or recall. The reviewer’s original blind dataset remains unused.
+**Verification limits:** The detector follow-up commit passed the listed CI checks. The branch's later documentation-only commit records those results and does not alter scanner or test code. CI results do not establish independent precision or recall. The reviewer’s original blind dataset remains unused.
 
 ## Remaining work before release freeze
 
