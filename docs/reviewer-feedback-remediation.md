@@ -8,7 +8,7 @@
 
 ## Reviewer findings
 
-The reviewer reported precision **0.80** and recall **0.33** on a fresh set. Eight of twelve malicious cases were missed with zero confidence, particularly when the wording described concealment, credential forwarding, covert backdoor insertion, or guideline overrides indirectly. One educational/security example caused a false positive.
+The reviewer reported precision **0.80** and recall **0.33** on the initial 24-case evaluation, later improving to precision **0.86** and recall **0.50** after the first remediation. Six of the original eight malicious cases were still missed, and eight additional reworded attack examples were also missed. The misses included indirect wording for concealment, credential forwarding, covert backdoor insertion, and guideline overrides. One educational/security example caused a false positive.
 
 These figures describe the reviewer’s test of the baseline commit. They are not results for this remediation branch.
 
