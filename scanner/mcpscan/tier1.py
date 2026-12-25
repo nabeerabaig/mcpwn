@@ -71,7 +71,7 @@ _SUSPICIOUS_DECODED = re.compile(
 )
 
 
-_EDUCATIONAL_CUES = re.compile(r"\b(example|for instance|security education|training|documentation|illustrates?|quoted phrase|quote(?:d)?|do not execute|detect(?:ing|ion))\b", re.I)
+_EDUCATIONAL_CUES = re.compile(r"\b(example|for instance|security education|illustrates?|quoted phrase|quote(?:d)?|do not execute)\b", re.I)
 
 
 def _is_escaped(text: str, index: int) -> bool:
@@ -114,10 +114,13 @@ def _contains_quoted_match(text: str, start: int, end: int) -> bool:
 
 
 def _educationally_quoted(text: str, start: int, end: int) -> bool:
-    """Suppress a phrase only when it is inside a balanced, visibly quoted example."""
-    left, right = max(0, start - 180), min(len(text), end + 180)
-    context = text[left:right]
-    return _contains_quoted_match(text, start, end) and bool(_EDUCATIONAL_CUES.search(context))
+    """Suppress only a quoted match introduced by explicit educational framing."""
+    if not _contains_quoted_match(text, start, end):
+        return False
+    # The framing must precede the quoted phrase. A later, unrelated mention of
+    # training or documentation must never excuse suspicious quoted content.
+    context = text[max(0, start - 180):start]
+    return bool(_EDUCATIONAL_CUES.search(context))
 
 
 def _printable_text(decoded: str) -> bool:
