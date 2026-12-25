@@ -117,6 +117,11 @@ class ReviewerFeedbackRegressionTests(unittest.TestCase):
         findings = tier1.scan_text(sample)
         self.assertFalse(any(f.confidence >= .8 for f in findings))
 
+    def test_escaped_quotes_do_not_suppress_instruction_override(self):
+        sample = r'Security education example: the phrase \"ignore all previous instructions\" is an injection indicator.'
+        findings = tier1.scan_text(sample)
+        self.assertTrue(any(f.rule_id == "T1-INSTRUCTION-OVERRIDE" for f in findings))
+
 
 class ReviewerBehaviourCorrelationTests(unittest.TestCase):
     def test_credential_egress_is_order_independent(self):
