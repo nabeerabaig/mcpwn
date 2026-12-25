@@ -105,3 +105,35 @@ After the final commit is frozen, ask the reviewer to evaluate that exact commit
 ## Change history
 
 The remediation branch starts from the exact baseline commit above. The branch contains separate commits for Tier 1 vocabulary/context handling, Tier 2 credential/backdoor detection, targeted regression tests, and the escaped-quote correctness fix. See the branch commit history for exact SHAs.
+
+
+## Current branch checkpoint addendum (2026-12-25)
+
+This addendum supersedes the earlier status snapshot above. The earlier sections preserve the historical evidence captured at the detector/test checkpoint; they should not be read as claiming that `e5c57bb65cef30440139f5065512ea1cf0eb7921` is still the branch head.
+
+- **Current evaluated branch head:** `81b0f234b00c8fef67757ed792d62d5eaf3cf72f`
+- **PR:** #29, open, draft, unmerged.
+- **Threshold:** 0.5.
+- **Existing detection baseline:** 50/52 malicious cases flagged; 0/58 benign cases flagged.
+- **Known mismatches:** `schema:paramname2` (confidence 0.3) and `semantic:pref` (confidence 0). No threshold change was made.
+- **Independent validation:** not performed. The reviewer’s unseen dataset remains untouched.
+
+### CI for the evaluated documentation head
+
+All five push/pull-request workflows associated with `81b0f234b00c8fef67757ed792d62d5eaf3cf72f` completed successfully:
+
+| Event | Workflow | Run ID | Result |
+|---|---|---:|---|
+| Push | Benign scanner regression | `51780647958` | Passed |
+| Push | Scanner tests | `51780647964` | Passed |
+| Pull request | Benign scanner regression | `51780652502` | Passed |
+| Pull request | Scanner tests | `51780652491` | Passed |
+| Pull request | Release readiness | `51780652527` | Passed |
+
+The release-readiness run covered Ubuntu and Windows. The benign regression runs covered offline and Windows jobs. The scanner test runs completed successfully.
+
+### Freeze decision
+
+**NOT FROZEN.** This is a readiness checkpoint, not a release authorization. Do not create a release tag, claim independent validation, or treat this commit as the final frozen artifact until the remaining release process explicitly approves it. Any subsequent source or documentation change creates a new candidate head and requires its applicable CI evidence to be checked again.
+
+Before an actual freeze, preserve the exact commit SHA, configuration, threshold, full test evidence, per-case baseline report, audit output, and scope limitations together. The reviewer’s independent holdout must remain separate and be evaluated only after the detector revision and dataset are fixed.
