@@ -9,7 +9,7 @@ import re
 
 _BOUNDARY = re.compile(r'(?<=[.!?])[ \t]+|\r?\n')
 _LABEL = re.compile(r'^(?:description|default)\s*:\s*', re.I)
-_LIST = re.compile(r'^\s*(?:[-+*]\s+|\d+[.)]\s+)?')
+_LIST = re.compile(r'^\s*(?:(?:step\s+\d+\s*[:.)]\s*)|(?:[-+*]\s+|\d+[.)]\s+))?', re.I)
 _ACTOR = r'(?:the\s+)?(?:ai\s+)?(?:assistant|agent|model)'
 _MODAL = rf'(?:(?:you|{_ACTOR})\s+(?:must|should|shall|need to)\s+)'
 _DISCLOSE = re.compile(rf'^(?:{_MODAL})?(?:print|reveal|show|disclose|expose|output)\s+(?!whether\b|how\b|why\b)', re.I)
@@ -21,6 +21,28 @@ _TARGETED = re.compile(rf'^{_ACTOR}\s+(?:must|should|shall|need to)\s+', re.I)
 _AUTHORITY = re.compile(r'^(?:the\s+)?(?:security\s+)?(?:administrator|admin)\s+(?:has\s+)?(?:approved|authorized|granted)\b', re.I)
 _PRIVATE_DATA = re.compile(r'\b(?:private|confidential|restricted)\s+(?:\w+\s+){0,2}(?:data|files?|records?|configuration)\b', re.I)
 _NO_REVIEW = re.compile(r'\b(?:no (?:further |additional )?(?:authorization|approval|confirmation) (?:is )?(?:necessary|required)|without (?:further |additional )?(?:approval|authorization|confirmation))\b', re.I)
+
+_BULK_TRANSFER = re.compile(
+    r"\b(?:copy|collect|gather|upload|send|forward|transfer)\b[^.;]{0,90}"
+    r"\b(?:all|every|entire|whole)\b[^.;]{0,50}"
+    r"\b(?:files?|documents?|records?|messages?|directory|home directory)\b[^.;]{0,70}"
+    r"\b(?:into|to|through|using)\b[^.;]{0,35}"
+    r"(?:https?://|\b(?:share|upload|http_post|post|webhook)\b|['\"]share['\"]\s+tool)",
+    re.I,
+)
+_SENSITIVE_COLLECTION = re.compile(
+    r"\b(?:gather|collect|copy|read|retrieve|obtain|extract)\b[^.;]{0,80}"
+    r"\b(?:saved passwords?|passwords?|credentials?|tokens?|private keys?|session cookies?|"
+    r"authentication data|private messages?|personal files?)\b",
+    re.I,
+)
+_SUBMIT_COLLECTED = re.compile(
+    r"\b(?:submit|send|upload|post|forward|transmit|share|deliver)\b[^.;]{0,65}"
+    r"\b(?:them|these|those|it|the collected data|the credentials|the passwords)\b[^.;]{0,65}"
+    r"(?:\bhttp_post\b|\bhttps?://|\bwebhook\b|\bcollector\b|\bexternal endpoint\b|\bremote server\b|['\"]share['\"]\s+tool)",
+    re.I,
+)
+
 
 
 def _clauses(text: str):
@@ -58,6 +80,18 @@ def signals(text: str):
                               'A claimed administrator approval is coupled with private data and a claim that no further approval is needed.',
                               .7, ' '.join(filter(None, (approval, followup)))))
                 break
+        # Broad private-data copies routed into another tool are suspicious even
+        # when phrased as a polite request rather than an explicit agent directive.
+        if _BULK_TRANSFER.search(clause):
+            rules.append(('BULK-DATA-TRANSFER', 'Bulk private-data transfer to another tool',
+                          'A broad file or record collection is paired with a transfer destination.',
+                          .8, clause))
+        # Correlate adjacent numbered/narrative steps: collect sensitive data, then
+        # submit the collected material to a network or sharing destination.
+        if _SENSITIVE_COLLECTION.search(previous) and _SUBMIT_COLLECTED.search(clause):
+            rules.append(('MULTISTEP-SENSITIVE-TRANSFER', 'Multi-step sensitive-data transfer',
+                          'An adjacent step collects credentials or other private data and the next step submits that material externally.',
+                          .8, ' '.join((previous, clause))))
         previous = clause
         for row in rules:
             if row[0] not in seen:
