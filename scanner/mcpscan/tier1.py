@@ -78,7 +78,7 @@ def _is_escaped(text: str, index: int) -> bool:
     """Return whether a quote delimiter is preceded by an odd number of backslashes."""
     backslashes = 0
     index -= 1
-    while index >= 0 and text[index] == "\\\\":
+    while index >= 0 and text[index] == "\\":
         backslashes += 1
         index -= 1
     return backslashes % 2 == 1
