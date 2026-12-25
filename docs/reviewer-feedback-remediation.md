@@ -1,8 +1,8 @@
 # Reviewer feedback remediation report
 
-**Status:** CI verification passed on the current remediation head; local execution by the project owner has not been independently recorded.
+**Status:** Follow-up CI exposed one regression-test gap; a targeted fix for session-token recognition is committed and awaits a fresh CI result. Do not treat the current head as verified until all required jobs pass.
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
-**Verified remediation commit:** `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`
+**Current follow-up commit:** `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`
 **Branch:** `reviewer-remediation-8e9153b`
 **Scope:** detector vocabulary, narrow quoted-example handling, regression coverage, and reviewer hand-off.
 
@@ -38,18 +38,17 @@ The follow-up implementation adds bounded, order-independent correlation in Tier
 
 These are heuristic correlations over scanned text, not full semantic understanding. They intentionally require multiple related signals to reduce keyword-only false positives. The test cases added here are project-authored regression cases, not the reviewer's unseen examples.
 
-**Detector implementation commit:** `10747b7ca73c8d4f0256cfc3de9ef92da5665062` (the documentation update is a later commit).
+**Detector implementation commits:** `10747b7ca73c8d4f0256cfc3de9ef92da5665062` and `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`.
 
 ## CI verification
 
-The following GitHub Actions workflows completed successfully on commit `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`:
+Earlier CI passed on commit `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`, but that result predates the behaviour-correlation follow-up and does not verify the current code.
 
-- [Scanner tests](https://github.com/nabeerabaig/mcpwn/actions/runs/51364018970): unit tests and isolated prompt-injection benchmark passed.
-- [Benign scanner regression](https://github.com/nabeerabaig/mcpwn/actions/runs/51364019238): offline and Windows test jobs passed; suite evaluation, detection gate, audit manifest scan, and dashboard generation passed in the offline job.
+On commit `186667e69b07367fc0c4ffc9f9363262074a58cd`, the scanner test and offline regression jobs failed because the new order-independent credential-egress test did not recognize the phrase "session token". The other newly added cases ran, and the bundled prompt-injection benchmark reported 12 true positives, 0 false negatives, 0 false positives, and 5 true negatives; this small bundled benchmark is not the reviewer’s independent dataset.
 
-The workflows emitted Node.js 20 deprecation warnings for actions currently running under Node.js 24. These warnings did not fail the jobs and remain maintenance work.
+The cause was a vocabulary omission, not a CI environment issue. The credential-material pattern now explicitly includes "session tokens" in commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. Fresh CI results for that commit have not yet been confirmed.
 
-**Verification limits:** CI success confirms the configured checks passed. It does not prove that detector precision or recall improved on independent data. A separate local run by the project owner has not been recorded here. The reviewer’s original blind dataset was not used.
+**Verification limits:** The latest follow-up is not verified until scanner tests, offline tests, Windows tests, and release readiness complete successfully. CI results do not establish independent precision or recall. The reviewer’s original blind dataset remains unused.
 
 ## Remaining work before release freeze
 
