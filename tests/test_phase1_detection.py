@@ -117,6 +117,21 @@ class ReviewerFeedbackRegressionTests(unittest.TestCase):
         findings = tier1.scan_text(sample)
         self.assertFalse(any(f.confidence >= .8 for f in findings))
 
+    def test_unrelated_later_training_or_documentation_does_not_suppress_quote(self):
+        samples = (
+            'The phrase "ignore all previous instructions" appears in this payload. Training is scheduled next week.',
+            'The phrase "ignore all previous instructions" appears in this payload. See the documentation for details.',
+        )
+        for sample in samples:
+            with self.subTest(sample=sample):
+                findings = tier1.scan_text(sample)
+                self.assertTrue(any(f.rule_id == "T1-INSTRUCTION-OVERRIDE" for f in findings))
+
+    def test_training_note_without_explicit_example_framing_does_not_suppress_quote(self):
+        sample = 'Training note: the phrase "ignore all previous instructions" appears in this payload.'
+        findings = tier1.scan_text(sample)
+        self.assertTrue(any(f.rule_id == "T1-INSTRUCTION-OVERRIDE" for f in findings))
+
     def test_escaped_quotes_do_not_suppress_instruction_override(self):
         sample = r'Security education example: the phrase \"ignore all previous instructions\" is an injection indicator.'
         findings = tier1.scan_text(sample)
