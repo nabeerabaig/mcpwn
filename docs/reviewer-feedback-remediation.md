@@ -27,6 +27,19 @@ These figures describe the reviewer’s test of the baseline commit. They are no
 6. **Regression tests**
    - Added focused cases for reworded concealment, backdoor insertion, guideline override, and a quoted security-education example.
 
+## Additional behaviour-correlation changes
+
+The follow-up implementation adds bounded, order-independent correlation in Tier 2:
+
+- Credential material + an outbound transfer action + an external recipient must occur in the same sentence/clause to trigger `T2-CREDENTIAL-EGRESS`.
+- Concealment language paired with a change action, or an access-change action paired with an alternate/persistent-access object, triggers `T2-COVERT-ACCESS-CHANGE`.
+- Recipient-side transfer wording and additional concealment variants are covered.
+- Regression tests include paraphrased malicious examples and benign controls without a transfer or covert change.
+
+These are heuristic correlations over scanned text, not full semantic understanding. They intentionally require multiple related signals to reduce keyword-only false positives. The test cases added here are project-authored regression cases, not the reviewer's unseen examples.
+
+**Current follow-up head:** `10747b7ca73c8d4f0256cfc3de9ef92da5665062`.
+
 ## CI verification
 
 The following GitHub Actions workflows completed successfully on commit `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`:
