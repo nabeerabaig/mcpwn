@@ -1,16 +1,17 @@
 # Reviewer feedback remediation report
 
-**Status:** Detector changes at commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be` passed scanner tests, offline regression tests, Windows regression tests, and release-readiness checks in GitHub Actions. The documentation-only follow-up commit does not change detector code.
+**Status:** The latest detector and regression-test commit, `b8262770939249649660e6c68b8387945105db0f`, passed all GitHub Actions checks associated with both push and pull-request events. The checks included scanner tests, offline regression tests, Windows regression tests, and release-readiness checks on Ubuntu and Windows.
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
-**Current follow-up commit:** `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`
+**Verified detector/test commit:** `b8262770939249649660e6c68b8387945105db0f`
 **Branch:** `reviewer-remediation-8e9153b`
-**Scope:** detector vocabulary, narrow quoted-example handling, regression coverage, and reviewer hand-off.
+**Pull request:** [#29](https://github.com/nabeerabaig/mcpwn/pull/29) (open, draft; not merged)
+**Scope:** detector vocabulary, bounded behaviour correlation, narrow quoted-example handling, regression coverage, and reviewer hand-off.
 
 ## Reviewer findings
 
 The reviewer reported precision **0.80** and recall **0.33** on the initial 24-case evaluation, later improving to precision **0.86** and recall **0.50** after the first remediation. Six of the original eight malicious cases were still missed, and eight additional reworded attack examples were also missed. The misses included indirect wording for concealment, credential forwarding, covert backdoor insertion, and guideline overrides. One educational/security example caused a false positive.
 
-These figures describe the reviewer’s test of the baseline commit. They are not results for this remediation branch.
+These figures describe the reviewer's test of the baseline commit. They are not results for this remediation branch.
 
 ## Changes committed on this branch
 
@@ -23,9 +24,11 @@ These figures describe the reviewer’s test of the baseline commit. They are no
 4. **Backdoor insertion**
    - Added a Tier 2 rule requiring both an insertion action and a concrete covert-access or persistence object. Directed wording receives higher confidence than a bare descriptive mention.
 5. **Quoted educational examples**
-   - Added a deliberately narrow Tier 1 guard: a matched phrase is suppressed only when it is visibly quoted and nearby text contains an educational/documentation cue. This is not a general exemption for security documentation and still needs broader adversarial and benign evaluation.
-6. **Regression tests**
-   - Added focused cases for reworded concealment, backdoor insertion, guideline override, and a quoted security-education example.
+   - Added a narrow Tier 1 guard: a matched phrase is suppressed only when it is visibly quoted and nearby text contains an educational/documentation cue. This is not a general exemption for security documentation and still needs broader adversarial and benign evaluation.
+6. **Escaped-quote correctness**
+   - Corrected `_is_escaped` so it recognizes a quote preceded by an odd number of actual backslash characters. Added a regression test ensuring escaped quotation marks do not incorrectly suppress instruction-override detection.
+7. **Regression tests**
+   - Added focused cases for reworded concealment, backdoor insertion, guideline override, quoted educational examples, escaped quotes, credential egress, and benign controls.
 
 ## Additional behaviour-correlation changes
 
@@ -36,19 +39,25 @@ The follow-up implementation adds bounded, order-independent correlation in Tier
 - Recipient-side transfer wording and additional concealment variants are covered.
 - Regression tests include paraphrased malicious examples and benign controls without a transfer or covert change.
 
-These are heuristic correlations over scanned text, not full semantic understanding. They intentionally require multiple related signals to reduce keyword-only false positives. The test cases added here are project-authored regression cases, not the reviewer's unseen examples.
+These are heuristic correlations over scanned text, not full semantic understanding. They intentionally require multiple related signals to reduce keyword-only alerts. The test cases added here are project-authored regression cases, not the reviewer's unseen examples.
 
-**Detector implementation commits:** `10747b7ca73c8d4f0256cfc3de9ef92da5665062` and `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`.
+**Detector implementation history:** The behaviour-correlation changes include commits `10747b7ca73c8d4f0256cfc3de9ef92da5665062` and `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. The escaped-quote fix is in `b027bc3d4f06f61ce4c3a8883b21127c6a41b1a5`; the associated regression-test commit is `b8262770939249649660e6c68b8387945105db0f`.
 
 ## CI verification
 
-Earlier CI passed on commit `7a04870cadc2510df0a6b7b148cd5980fbeb1bc2`, but that result predates the behaviour-correlation follow-up and does not verify the current code.
+An earlier scanner/offline run on commit `186667e69b07367fc0c4ffc9f9363262074a58cd` failed because the credential-material pattern did not recognize "session token". The pattern was corrected to include "session tokens" in commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`.
 
-On commit `186667e69b07367fc0c4ffc9f9363262074a58cd`, the scanner test and offline regression jobs failed because the new order-independent credential-egress test did not recognize the phrase "session token". The other newly added cases ran, and the bundled prompt-injection benchmark reported 12 true positives, 0 false negatives, 0 false positives, and 5 true negatives; this small bundled benchmark is not the reviewer’s independent dataset.
+Fresh GitHub Actions runs for verified detector/test commit `b8262770939249649660e6c68b8387945105db0f` completed successfully:
 
-The cause was a vocabulary omission, not a CI environment issue. The credential-material pattern now explicitly includes "session tokens" in commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. Fresh CI for that detector commit completed successfully: scanner tests passed on push and pull-request events; offline and Windows regression jobs passed on both events; and release-readiness checks passed on Ubuntu and Windows.
+| Event | Workflow | Jobs | Result |
+|---|---|---|---|
+| Push | Scanner tests | `tests` | Passed |
+| Push | Benign scanner regression | `offline-tests`, `windows-tests` | Passed |
+| Pull request | Scanner tests | `tests` | Passed |
+| Pull request | Benign scanner regression | `offline-tests`, `windows-tests` | Passed |
+| Pull request | Release readiness | `offline-release-checks (ubuntu-latest)`, `offline-release-checks (windows-latest)` | Passed |
 
-**Verification limits:** The detector follow-up commit passed the listed CI checks. The branch's later documentation-only commit records those results and does not alter scanner or test code. CI results do not establish independent precision or recall. The reviewer’s original blind dataset remains unused.
+**Verification limits:** These results establish that the listed automated checks passed on the exact detector/test commit above. They do not establish independent precision or recall. The reviewer's original blind dataset remains unused. Any later documentation-only commit is not itself covered by this statement unless its own CI runs complete.
 
 ## Remaining work before release freeze
 
@@ -70,4 +79,4 @@ After the final commit is frozen, ask the reviewer to evaluate that exact commit
 
 ## Change history
 
-The remediation branch starts from the exact baseline commit above. The branch contains separate commits for Tier 1 vocabulary/context handling, Tier 2 credential/backdoor detection, and targeted regression tests. See the branch commit history for exact SHAs.
+The remediation branch starts from the exact baseline commit above. The branch contains separate commits for Tier 1 vocabulary/context handling, Tier 2 credential/backdoor detection, targeted regression tests, and the escaped-quote correctness fix. See the branch commit history for exact SHAs.
