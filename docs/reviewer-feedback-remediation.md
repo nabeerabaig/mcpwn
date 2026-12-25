@@ -38,7 +38,7 @@ The follow-up implementation adds bounded, order-independent correlation in Tier
 
 These are heuristic correlations over scanned text, not full semantic understanding. They intentionally require multiple related signals to reduce keyword-only false positives. The test cases added here are project-authored regression cases, not the reviewer's unseen examples.
 
-**Current follow-up head:** `10747b7ca73c8d4f0256cfc3de9ef92da5665062`.
+**Detector implementation commit:** `10747b7ca73c8d4f0256cfc3de9ef92da5665062` (the documentation update is a later commit).
 
 ## CI verification
 
