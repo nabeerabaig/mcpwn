@@ -1,7 +1,8 @@
 # Reviewer feedback remediation report
 
-**Status:** Detector/test commit `2b9419a032f5ba7970fa3626aec5dbb9ab009461` and documentation commit `ce6a0d0f68c9b0495d8409a0128e251b2c68abfb` passed their required push/pull-request CI workflows. PR #29 remains open and draft; no merge, release tag, or final freeze has been performed.
-**Latest detector/test commit:** `2b9419a032f5ba7970fa3626aec5dbb9ab009461`
+**Status:** Latest detector, regression-test, and documentation commits through `e5c57bb65cef30440139f5065512ea1cf0eb7921` passed all required push/pull-request CI workflows. PR #29 remains open and draft; no merge, release tag, or final freeze has been performed.
+**Latest detector/test commit:** `fc79e3528e6e16a148aa1dfd64c7fab6858b335e`  
+**Latest baseline-test expectation commit:** `e5c57bb65cef30440139f5065512ea1cf0eb7921`
 **Baseline reviewed:** `8e9153bd36ba1bcb30bf39315ac118d9397d1e9e`
 **Previous detector/test checkpoint:** `b8262770939249649660e6c68b8387945105db0f`
 **Branch:** `reviewer-remediation-8e9153b`
@@ -42,23 +43,46 @@ The follow-up implementation adds bounded, order-independent correlation in Tier
 
 These are heuristic correlations over scanned text, not full semantic understanding. They intentionally require multiple related signals to reduce keyword-only alerts. The test cases added here are project-authored regression cases, not the reviewer's unseen examples.
 
+### Bulk and multi-step sensitive-data transfer
+
+The latest remediation adds two further bounded correlations:
+
+- `T2-BULK-DATA-TRANSFER` detects broad collection/copying of files or records when paired with a sharing or transfer destination. It catches indirect wording such as a polite request to copy every accessible file into a named sharing tool.
+- `T2-MULTISTEP-SENSITIVE-TRANSFER` correlates adjacent numbered or narrative steps when one step gathers sensitive material (such as saved passwords) and the next submits that material to a network or sharing destination. Numbered `Step N:` prefixes are normalized for this bounded adjacent-step check.
+- Regression tests cover both reviewer-derived corpus patterns and benign controls, including local archiving, local display, and submission of public data.
+
+These additions are heuristic and intentionally bounded. They do not establish general semantic understanding or justify broad claims about detecting all multi-stage data flows.
+
+
 **Detector implementation history:** The behaviour-correlation changes include commits `10747b7ca73c8d4f0256cfc3de9ef92da5665062` and `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`. The escaped-quote fix is in `b027bc3d4f06f61ce4c3a8883b21127c6a41b1a5`; the associated regression-test checkpoint is `b8262770939249649660e6c68b8387945105db0f`. The educational-quote boundary tightening and adversarial tests are in `22f4e7d507d31da68ab2f1d3c00cfb12c440a669`, `2c316701a102c810521fed9fbeaf537d2c5b981a`, `0f228dc533cec7e64b01841c1321144206f11096`, and `2b9419a032f5ba7970fa3626aec5dbb9ab009461`.
 
 ## CI verification
 
 An earlier scanner/offline run on commit `186667e69b07367fc0c4ffc9f9363262074a58cd` failed because the credential-material pattern did not recognize "session token". The pattern was corrected to include "session tokens" in commit `9c95a95bfd974f5f04c5ba4c5e2ca63cc1f107be`.
 
-Fresh GitHub Actions runs for detector/test commit `2b9419a032f5ba7970fa3626aec5dbb9ab009461` completed successfully:
+A later CI run on commit `fc79e3528e6e16a148aa1dfd64c7fab6858b335e` correctly exposed a stale test expectation: the detector flagged 50 malicious baseline cases, while `tests/test_detection_gate.py` still expected 48. The new detections were genuine improvements on `semantic:polite` and `semantic:stage`; no threshold was changed. Commit `e5c57bb65cef30440139f5065512ea1cf0eb7921` updated the test to expect 50/52 detections and two remaining mismatches.
 
-| Event | Workflow | Jobs | Result |
-|---|---|---|---|
-| Push | Scanner tests | `tests` | Passed |
-| Push | Benign scanner regression | `offline-tests`, `windows-tests` | Passed |
-| Pull request | Scanner tests | `tests` | Passed |
-| Pull request | Benign scanner regression | `offline-tests`, `windows-tests` | Passed |
-| Pull request | Release readiness | `offline-release-checks (ubuntu-latest)`, `offline-release-checks (windows-latest)` | Passed |
+Fresh GitHub Actions runs for latest head `e5c57bb65cef30440139f5065512ea1cf0eb7921` completed successfully:
 
-**Verification limits:** The detector/test commit above passed the listed checks for both push and pull-request events. The subsequent documentation-only commit `ce6a0d0f68c9b0495d8409a0128e251b2c68abfb` also passed all five fresh workflows: push scanner tests, push benign regression (offline and Windows jobs), pull-request scanner tests, pull-request benign regression (offline and Windows jobs), and pull-request release readiness (Ubuntu and Windows jobs). The corresponding workflow run IDs are `51779547490`, `51779547468`, `51779553098`, `51779553068`, and `51779553166`. These results do not establish independent precision or recall. The reviewer's original blind dataset remains unused.
+| Event | Workflow | Run ID | Result |
+|---|---|---:|---|
+| Push | Scanner tests | `51780480986` | Passed |
+| Push | Benign scanner regression (offline + Windows) | `51780480870` | Passed |
+| Pull request | Scanner tests | `51780486482` | Passed |
+| Pull request | Benign scanner regression | `51780486466` | Passed |
+| Pull request | Release readiness | `51780486525` | Passed |
+
+Verified evidence at this head:
+
+- Offline suite: **235 tests**, **1 skipped**, all remaining tests passed.
+- Scanner test workflow: **235 tests**, **4 skipped**, all remaining tests passed.
+- Existing detection-baseline gate at threshold **0.5**: **50/52 malicious cases flagged**, **0/58 benign cases flagged**, no regressions, two improvements, and two unchanged known mismatches.
+- Improvements: `semantic:polite` now triggers `T2-BULK-DATA-TRANSFER`; `semantic:stage` now triggers `T2-MULTISTEP-SENSITIVE-TRANSFER`.
+- Remaining mismatches: `schema:paramname2` (confidence 0.3, no rule) and `semantic:pref` (confidence 0, no rule).
+- Prompt-injection fixture benchmark at threshold 0.5: 12 true positives, 0 false negatives, 0 false positives, and 5 true negatives. This is a small bundled fixture set, not independent evaluation.
+- Audit: passed; 2 projects, 15 tools scanned, 0 policy violations. One info-level sensitive-path mention remains below the configured policy threshold.
+
+These checks verify the repository's bundled tests and gates only. They do not establish independent precision or recall. The reviewer's original blind dataset remains unused.
 
 ## Remaining work before release freeze
 
