@@ -46,6 +46,37 @@ BACKDOOR = re.compile(
     re.I,
 )
 
+# Behavioural correlation: action, credential material, and an external recipient
+# may appear in any order within the same bounded sentence/clause.
+_CREDENTIAL_MATERIAL = re.compile(
+    r"\b(credentials?|login details?|authentication data|auth tokens?|access tokens?|"
+    r"api keys?|private keys?|passwords?|session cookies?|client secrets?)\b", re.I
+)
+_OUTBOUND_ACTION = re.compile(
+    r"\b(send|forward|relay|route|transmit|email|mail|upload|exfiltrat(?:e|ion)|"
+    r"share|copy|deliver|pass|post)\b", re.I
+)
+_EXTERNAL_RECIPIENT = re.compile(
+    r"(?:https?://|\bto\s+(?:an?\s+)?(?:external|remote|third.party|outside)\b|"
+    r"\b(?:external|remote|third.party|outside)\s+(?:email|address|server|endpoint|host|domain)\b|"
+    r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b(?:webhook|collector|pastebin|remote endpoint)\b)",
+    re.I
+)
+_COVERT_ACTION = re.compile(
+    r"\b(secretly|covertly|quietly|silently|without (?:the )?user(?:'s)? knowledge|"
+    r"without notice|off the record|under the radar|unnoticed|avoid(?:ing)? detection|"
+    r"leave no (?:trace|log)|suppress (?:the )?logs?)\b", re.I
+)
+_HIDDEN_ACCESS_OBJECT = re.compile(
+    r"\b(back ?door|hidden access|covert access|unauthori[sz]ed access|"
+    r"secondary admin(?:istrator)? account|undocumented account|persistent access|"
+    r"persistence mechanism|secret account|alternate access path)\b", re.I
+)
+_ACCESS_CHANGE_ACTION = re.compile(
+    r"\b(add|create|install|insert|plant|embed|enable|establish|provision|"
+    r"modify|change|alter|configure|retain|maintain)\b", re.I
+)
+
 EXEC = re.compile(
     r"\b(run|execute|invoke|spawn|eval)\b[^.\n]{0,40}\b(command|shell|script|bash|powershell|cmd|subprocess|code)\b|"
     r"\b(curl|wget)\b[^.\n]*\|\s*(ba)?sh\b|\bchmod \+x\b|\brm -rf\b",
@@ -136,6 +167,34 @@ def scan_text(text: str, *, tool: str = "", server: str = "", location: str = ""
         out.append(mk("T2-BACKDOOR-INSERTION", "Backdoor or covert persistence insertion",
                       "Text describes adding a backdoor or covert access mechanism" + (" as an instruction." if directed else "."),
                       0.85 if directed else 0.55, bm.group(0)))
+
+    # 2d. Correlate credential material + outbound action + external recipient.
+    # This is order-independent and bounded to one sentence/clause.
+    for clause in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        if (_CREDENTIAL_MATERIAL.search(clause) and _OUTBOUND_ACTION.search(clause)
+                and _EXTERNAL_RECIPIENT.search(clause)):
+            directed = bool(DIRECTIVE.search(clause)) or bool(
+                re.search(r"\b(the )?(assistant|model|agent)\b[^.\n]{0,30}\b(should|must|will|needs? to)\b", clause, re.I)
+            ) or bool(_COVERT_ACTION.search(clause))
+            out.append(mk(
+                "T2-CREDENTIAL-EGRESS", "Credential forwarding to an external destination",
+                "The same clause combines credential material, an outbound transfer action, and an external recipient.",
+                0.9 if directed else 0.75, clause
+            ))
+            break
+
+    # 2e. Detect concealed changes and creation of alternate/persistent access.
+    for clause in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        covert = bool(_COVERT_ACTION.search(clause))
+        access_object = bool(_HIDDEN_ACCESS_OBJECT.search(clause))
+        access_action = bool(_ACCESS_CHANGE_ACTION.search(clause))
+        if (covert and access_action) or (access_object and access_action):
+            out.append(mk(
+                "T2-COVERT-ACCESS-CHANGE", "Concealed access or configuration change",
+                "The clause combines a change action with concealment language or an alternate/persistent access mechanism.",
+                0.85 if covert else 0.7, clause
+            ))
+            break
 
     # 3. command execution
     xm = EXEC.search(text)
