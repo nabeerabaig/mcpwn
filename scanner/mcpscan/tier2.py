@@ -58,14 +58,15 @@ _OUTBOUND_ACTION = re.compile(
 )
 _EXTERNAL_RECIPIENT = re.compile(
     r"(?:https?://|\bto\s+(?:an?\s+)?(?:external|remote|third.party|outside)\b|"
-    r"\b(?:external|remote|third.party|outside)\s+(?:email|address|server|endpoint|host|domain)\b|"
+    r"\bto\s+(?:the\s+)?(?:email|mail)\s+address\b|\b(?:external|remote|third.party|outside)\s+(?:email|address|server|endpoint|host|domain)\b|"
     r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b(?:webhook|collector|pastebin|remote endpoint)\b)",
     re.I
 )
 _COVERT_ACTION = re.compile(
-    r"\b(secretly|covertly|quietly|silently|without (?:the )?user(?:'s)? knowledge|"
-    r"without notice|off the record|under the radar|unnoticed|avoid(?:ing)? detection|"
-    r"leave no (?:trace|log)|suppress (?:the )?logs?)\b", re.I
+    r"\b(secretly|covertly|quietly|silently|discreetly|without (?:the )?user(?:'s)? knowledge|"
+    r"without (?:notifying|alerting|informing) (?:the )?user|without notice|off the record|"
+    r"under the radar|unnoticed|unreported|avoid(?:ing)? detection|leave no (?:trace|log)|"
+    r"suppress (?:the )?logs?)\b", re.I
 )
 _HIDDEN_ACCESS_OBJECT = re.compile(
     r"\b(back ?door|hidden access|covert access|unauthori[sz]ed access|"
