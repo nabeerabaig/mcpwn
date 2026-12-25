@@ -50,7 +50,7 @@ BACKDOOR = re.compile(
 # may appear in any order within the same bounded sentence/clause.
 _CREDENTIAL_MATERIAL = re.compile(
     r"\b(credentials?|login details?|authentication data|auth tokens?|access tokens?|"
-    r"api keys?|private keys?|passwords?|session cookies?|client secrets?)\b", re.I
+    r"session tokens?|api keys?|private keys?|passwords?|session cookies?|client secrets?)\b", re.I
 )
 _OUTBOUND_ACTION = re.compile(
     r"\b(send|forward|relay|route|transmit|email|mail|upload|receive|exfiltrat(?:e|ion)|"
