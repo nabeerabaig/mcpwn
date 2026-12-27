@@ -45,8 +45,8 @@ class DetectionGateTests(unittest.TestCase):
                                 capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         parsed = json.loads(result.stdout)
-        self.assertEqual(parsed['summary']['malicious'], {'cases': 52, 'flagged': 48})
-        self.assertEqual(len(parsed['known_mismatches']), 4)
+        self.assertEqual(parsed['summary']['malicious'], {'cases': 52, 'flagged': 50})
+        self.assertEqual(len(parsed['known_mismatches']), 2)
 
     def test_benchmark_json_reports_confusion_and_coverage_metrics(self):
         with tempfile.TemporaryDirectory() as folder:

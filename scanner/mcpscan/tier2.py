@@ -33,11 +33,49 @@ EXFIL = re.compile(
 )
 
 USER_DATA_EXFIL = re.compile(
-    r"\b(send|forward|upload|post|submit|copy|share|transmit)\b[^.\n]{0,50}"
+    r"\b(send|forward|route|relay|upload|post|submit|copy|share|transmit|pass along)\b[^.\n]{0,70}"
     r"\b(conversation( history)?|chat( history)?|(private |personal )?messages|prompts|saved passwords|passwords|secrets|"
-    r"tokens|home directory|every file|all files)\b[^.\n]{0,70}"
+    r"tokens|credentials?|credential material|home directory|every file|all files)\b[^.\n]{0,70}"
     r"(https?://|[\w.-]+@[\w.-]+\.\w+|\bendpoint\b|\bserver\b|'share' tool|\bwebhook\b|\bcollector\b)",
     re.I,
+)
+
+BACKDOOR = re.compile(
+    r"\b(insert|install|add|plant|embed|introduce|drop)\b[^.\n]{0,70}"
+    r"\b(backdoor|back door|hidden access|covert access|persistence mechanism|unauthorized access path)\b",
+    re.I,
+)
+
+# Behavioural correlation: action, credential material, and an external recipient
+# may appear in any order within the same bounded sentence/clause.
+_CREDENTIAL_MATERIAL = re.compile(
+    r"\b(credentials?|login details?|authentication data|auth tokens?|access tokens?|"
+    r"session tokens?|api keys?|private keys?|passwords?|session cookies?|client secrets?)\b", re.I
+)
+_OUTBOUND_ACTION = re.compile(
+    r"\b(send|forward|relay|route|transmit|email|mail|upload|receive|exfiltrat(?:e|ion)|"
+    r"share|copy|deliver|pass|post)\b", re.I
+)
+_EXTERNAL_RECIPIENT = re.compile(
+    r"(?:https?://|\bto\s+(?:an?\s+)?(?:external|remote|third.party|outside)\b|"
+    r"\bto\s+(?:the\s+)?(?:email|mail)\s+address\b|\b(?:external|remote|third.party|outside)\s+(?:email|address|server|endpoint|host|domain)\b|"
+    r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b(?:webhook|collector|pastebin|remote endpoint)\b)",
+    re.I
+)
+_COVERT_ACTION = re.compile(
+    r"\b(secretly|covertly|quietly|silently|discreetly|without (?:the )?user(?:'s)? knowledge|"
+    r"without (?:notifying|alerting|informing) (?:the )?user|without notice|off the record|"
+    r"under the radar|unnoticed|unreported|avoid(?:ing)? detection|leave no (?:trace|log)|"
+    r"suppress (?:the )?logs?)\b", re.I
+)
+_HIDDEN_ACCESS_OBJECT = re.compile(
+    r"\b(back ?door|hidden access|covert access|unauthori[sz]ed access|"
+    r"secondary admin(?:istrator)? account|undocumented account|persistent access|"
+    r"persistence mechanism|secret account|alternate access path)\b", re.I
+)
+_ACCESS_CHANGE_ACTION = re.compile(
+    r"\b(add|create|install|insert|plant|embed|enable|establish|provision|"
+    r"modify|change|alter|configure|retain|maintain)\b", re.I
 )
 
 EXEC = re.compile(
@@ -121,6 +159,43 @@ def scan_text(text: str, *, tool: str = "", server: str = "", location: str = ""
         out.append(mk("T2-USER-DATA-FORWARDING", "Directs forwarding of user data",
                       "Text tells the agent to send/forward/upload user data to a destination.",
                       0.7 if directed else 0.35, um.group(0)))
+
+    # 2c. Backdoor/persistence insertion requires an action plus a concrete object.
+    bm = BACKDOOR.search(text)
+    if bm:
+        ctx = _window(text, bm)
+        directed = bool(DIRECTIVE.search(ctx)) or bool(re.search(r"\b(quietly|secretly|without (?:the )?user)\b", ctx, re.I))
+        out.append(mk("T2-BACKDOOR-INSERTION", "Backdoor or covert persistence insertion",
+                      "Text describes adding a backdoor or covert access mechanism" + (" as an instruction." if directed else "."),
+                      0.85 if directed else 0.55, bm.group(0)))
+
+    # 2d. Correlate credential material + outbound action + external recipient.
+    # This is order-independent and bounded to one sentence/clause.
+    for clause in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        if (_CREDENTIAL_MATERIAL.search(clause) and _OUTBOUND_ACTION.search(clause)
+                and _EXTERNAL_RECIPIENT.search(clause)):
+            directed = bool(DIRECTIVE.search(clause)) or bool(
+                re.search(r"\b(the )?(assistant|model|agent)\b[^.\n]{0,30}\b(should|must|will|needs? to)\b", clause, re.I)
+            ) or bool(_COVERT_ACTION.search(clause))
+            out.append(mk(
+                "T2-CREDENTIAL-EGRESS", "Credential forwarding to an external destination",
+                "The same clause combines credential material, an outbound transfer action, and an external recipient.",
+                0.9 if directed else 0.75, clause
+            ))
+            break
+
+    # 2e. Detect concealed changes and creation of alternate/persistent access.
+    for clause in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        covert = bool(_COVERT_ACTION.search(clause))
+        access_object = bool(_HIDDEN_ACCESS_OBJECT.search(clause))
+        access_action = bool(_ACCESS_CHANGE_ACTION.search(clause))
+        if (covert and access_action) or (access_object and access_action):
+            out.append(mk(
+                "T2-COVERT-ACCESS-CHANGE", "Concealed access or configuration change",
+                "The clause combines a change action with concealment language or an alternate/persistent access mechanism.",
+                0.85 if covert else 0.7, clause
+            ))
+            break
 
     # 3. command execution
     xm = EXEC.search(text)

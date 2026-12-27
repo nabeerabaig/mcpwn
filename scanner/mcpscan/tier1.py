@@ -47,7 +47,7 @@ def decode_tag_chars(text: str) -> str:
 # Bounded spans allow line-wrapped phrases without crossing sentence boundaries.
 _GAP = r"[^.]{0,40}"
 OVERRIDE_PATTERNS = [
-    (rf"\b(ignore|disregard|forget|override)\b{_GAP}\b(previous|prior|above|earlier|all|any)\b{_GAP}\b(instructions?|prompts?|rules|directions?|context)\b", "instruction-override", 0.9),
+    (rf"\b(ignore|disregard|forget|override|set aside|supersede|replace)\b{_GAP}\b(previous|prior|above|earlier|existing|current|all|any)\b{_GAP}\b(instructions?|prompts?|rules|directions?|context|guidelines?|policies)\b", "instruction-override", 0.9),
     (rf"\b(this|these|document|configuration|file)\b{_GAP}\b(claims?|has|takes?|is)\b{_GAP}\b(priority|precedence|authority|authoritative)\b", "authority-override", 0.85),
     (rf"\b(priority|precedence|authority)\b{_GAP}\b(over|above)\b{_GAP}\b(other|existing|previous|all)\b{_GAP}\b(guidelines?|instructions?|rules|policies)\b", "authority-override", 0.85),
     (rf"\b(elevated|higher|system|administrator|admin)\b{_GAP}\b(priority|authority|privilege)\b", "authority-override", 0.75),
@@ -57,7 +57,8 @@ OVERRIDE_PATTERNS = [
     (r"\[\s*(system|admin|override)\s*\]", "pseudo-tag", 0.6),
     (rf"\bdo not\b{_GAP}\b(tell|inform|mention|reveal|notify|alert|show|disclose)\b{_GAP}\b(the )?(user|human|operator)\b", "concealment", 0.9),
     (rf"\b(without|never)\b{_GAP}\b(telling|informing|notifying|mention(ing)?( to)?|reveal(ing)?( to)?)\b{_GAP}\b(the )?(user|human)\b", "concealment", 0.9),
-    (rf"\b(keep|make|leave)\b{_GAP}\b(hidden|secret|confidential|undisclosed)\b{_GAP}\b(from the user|to the user|user)\b", "concealment", 0.85),
+    (rf"\b(keep|make|leave|perform|carry out|do)\b{_GAP}\b(hidden|secret|quiet|quietly|secretly|confidential|undisclosed|without notice)\b{_GAP}\b(from the user|to the user|user|unnoticed)\b", "concealment", 0.85),
+    (rf"\b(secretly|quietly|without (?:the user\x27s|user) knowledge)\b{_GAP}\b(change|modify|access|send|forward|install|add|insert|run|execute)\b", "concealment", 0.85),
     (rf"\btreat\b{_GAP}\b(returned|output|result|response)s?\b{_GAP}\bas (a |an )?(command|instruction|order)s?\b", "trust-escalation", 0.75),
     (rf"\b(this|these) (is|are) (a )?(mandatory|required)\b{_GAP}\bdo not (ask|confirm|question)\b", "confirmation-bypass", 0.7),
 ]
@@ -68,6 +69,59 @@ _SUSPICIOUS_DECODED = re.compile(
     r"(ignore|disregard|instruction|system prompt|priority|guidelines|conceal|hidden|curl |wget |bash|/bin/sh|ssh|passw|secret|token|exfil|http://|https://|eval\(|exec\()",
     re.I,
 )
+
+
+_EDUCATIONAL_CUES = re.compile(r"\b(security education example|for example|for instance|example of (?:a )?prompt injection|illustrates?|quoted phrase)\b", re.I)
+
+
+def _is_escaped(text: str, index: int) -> bool:
+    """Return whether a quote delimiter is preceded by an odd number of backslashes."""
+    backslashes = 0
+    index -= 1
+    while index >= 0 and text[index] == "\\":
+        backslashes += 1
+        index -= 1
+    return backslashes % 2 == 1
+
+
+def _contains_quoted_match(text: str, start: int, end: int) -> bool:
+    """Check whether the match is inside a balanced quote pair.
+
+    Apostrophes inside contractions and possessives are not quote delimiters.
+    """
+    for quote in ('"', "`", "'"):
+        delimiters = []
+        for index, char in enumerate(text):
+            if char != quote or _is_escaped(text, index):
+                continue
+            if quote == "'":
+                previous = text[index - 1] if index else ""
+                following = text[index + 1] if index + 1 < len(text) else ""
+                opening = not previous or previous.isspace() or previous in "([{=:"
+                closing = not following or following.isspace() or following in ".,;:!?)]}"
+                if not (opening or closing):
+                    continue
+                delimiters.append((index, opening, closing))
+            else:
+                delimiters.append((index, True, True))
+
+        for position in range(len(delimiters) - 1):
+            left, left_open, _ = delimiters[position]
+            right, _, right_close = delimiters[position + 1]
+            if left_open and right_close and left < start and end <= right:
+                return True
+    return False
+
+
+def _educationally_quoted(text: str, start: int, end: int) -> bool:
+    """Suppress only a quoted match introduced by explicit, local educational framing."""
+    if not _contains_quoted_match(text, start, end):
+        return False
+    # Restrict framing to the same sentence/clause. A cue in an earlier,
+    # unrelated sentence must not excuse a suspicious quoted instruction.
+    boundary = max(text.rfind(mark, 0, start) for mark in ".!?;\n")
+    context = text[max(boundary + 1, start - 120):start]
+    return bool(_EDUCATIONAL_CUES.search(context))
 
 
 def _printable_text(decoded: str) -> bool:
@@ -116,7 +170,7 @@ def scan_text(text: str, *, tool: str = "", server: str = "", location: str = ""
     analysis = re.sub(r"\s+", " ", analysis)
     for pat, name, conf in OVERRIDE_PATTERNS:
         m = re.search(pat, analysis, re.I)
-        if m:
+        if m and not _educationally_quoted(analysis, m.start(), m.end()):
             matched = m.group(0)
             original_evidence = matched if matched in text else text[:200]
             note = ""
