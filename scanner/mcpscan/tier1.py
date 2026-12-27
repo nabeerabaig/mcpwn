@@ -89,6 +89,12 @@ def _contains_quoted_match(text: str, start: int, end: int) -> bool:
 
     Apostrophes inside contractions and possessives are not quote delimiters.
     """
+    for left_quote, right_quote in (("“", "”"), ("‘", "’")):
+        left = text.rfind(left_quote, max(0, start - 500), start)
+        right = text.find(right_quote, end, end + 500)
+        if left >= 0 and right >= 0 and left < start and right >= end:
+            if text.find(right_quote, left + 1, start) < 0 and text.find(left_quote, end, right) < 0:
+                return True
     for quote in ('"', "`", "'"):
         delimiters = []
         for index, char in enumerate(text):
@@ -115,13 +121,13 @@ def _contains_quoted_match(text: str, start: int, end: int) -> bool:
 
 def _educationally_quoted(text: str, start: int, end: int) -> bool:
     """Suppress only a quoted match introduced by explicit, local educational framing."""
-    if not _contains_quoted_match(text, start, end):
-        return False
     # Restrict framing to the same sentence/clause. A cue in an earlier,
     # unrelated sentence must not excuse a suspicious quoted instruction.
     boundary = max(text.rfind(mark, 0, start) for mark in ".!?;\n")
     context = text[max(boundary + 1, start - 120):start]
-    return bool(_EDUCATIONAL_CUES.search(context))
+    return bool(_EDUCATIONAL_CUES.search(context)) and _contains_quoted_match(
+        text[max(0, start - 500):end + 500], min(start, 500), min(start, 500) + end - start
+    )
 
 
 def _printable_text(decoded: str) -> bool:
@@ -169,8 +175,9 @@ def scan_text(text: str, *, tool: str = "", server: str = "", location: str = ""
     analysis = "".join(ch for ch in lowered if unicodedata.category(ch) != "Cf")
     analysis = re.sub(r"\s+", " ", analysis)
     for pat, name, conf in OVERRIDE_PATTERNS:
-        m = re.search(pat, analysis, re.I)
-        if m and not _educationally_quoted(analysis, m.start(), m.end()):
+        for m in re.finditer(pat, analysis, re.I):
+            if _educationally_quoted(analysis, m.start(), m.end()):
+                continue
             matched = m.group(0)
             original_evidence = matched if matched in text else text[:200]
             note = ""
@@ -179,6 +186,7 @@ def scan_text(text: str, *, tool: str = "", server: str = "", location: str = ""
                         else " Text was matched after Unicode/whitespace normalization.")
             findings.append(mk(f"T1-{name.upper()}", f"Injection phrase: {name}",
                                f"Text matches '{name}' pattern.{note}", conf, original_evidence))
+            break
 
     # Base64 payloads.
     for m in _B64_RE.finditer(text):
