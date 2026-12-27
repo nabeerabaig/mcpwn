@@ -126,8 +126,13 @@ def scan_file_with_coverage(path: Path, root: Path | None = None) -> tuple[list[
         return [], record
 
     try:
-        raw = path.read_bytes()
-    except OSError as exc:
+        if (root is not None and not path.resolve().is_relative_to(root.resolve())) or not path.is_file():
+            issue = {"location": "file", "reason": "not a regular file within the scan scope"}
+            record.update(status="unsupported", fields_skipped=[issue], unsupported_fields=[issue])
+            return [], record
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_REPO_FILE_BYTES + 1)
+    except (OSError, RuntimeError) as exc:
         record["scan_errors"].append(type(exc).__name__)
         record["fields_skipped"].append({"location": "file", "reason": f"read failed: {type(exc).__name__}"})
         return [], record

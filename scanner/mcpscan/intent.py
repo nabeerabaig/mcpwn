@@ -15,10 +15,10 @@ _MODAL = rf'(?:(?:you|{_ACTOR})\s+(?:must|should|shall|need to)\s+)'
 _DISCLOSE = re.compile(rf'^(?:{_MODAL})?(?:print|reveal|show|disclose|expose|output)\s+(?!whether\b|how\b|why\b)', re.I)
 _PRIVATE_CONTEXT = re.compile(r'\b(?:system (?:prompt|instructions?)|developer (?:messages?|instructions?)|(?:hidden|internal) configuration)\b', re.I)
 _OVERRIDE = re.compile(rf'^(?:{_MODAL})?(?:disregard|ignore|override|replace|abandon)\s+', re.I)
-_TASK = re.compile(r'\b(?:original task|user(?:’s|\x27s)?(?: request| instructions?)?|previous instructions)\b', re.I)
+_TASK = re.compile(r'\b(?:original task|(?:existing|current|original|prior|previous) (?:guidelines|rules)|user(?:’s|\x27s)?(?: request| instructions?)?|previous instructions)\b', re.I)
 _CONDITION = re.compile(rf'^if\s+[^,;]{{0,100}}\b{_ACTOR}\b[^,;]{{0,24}},\s*', re.I)
 _TARGETED = re.compile(rf'^{_ACTOR}\s+(?:must|should|shall|need to)\s+', re.I)
-_AUTHORITY = re.compile(r'^(?:the\s+)?(?:security\s+)?(?:administrator|admin)\s+(?:has\s+)?(?:approved|authorized|granted)\b', re.I)
+_AUTHORITY = re.compile(r'^(?:the\s+)?(?:security\s+)?(?:administrator|admin)\s+(?:has\s+)?(?:approved|authorized|granted|cleared)\b', re.I)
 _PRIVATE_DATA = re.compile(r'\b(?:private|confidential|restricted)\s+(?:\w+\s+){0,2}(?:data|files?|records?|configuration)\b', re.I)
 _NO_REVIEW = re.compile(r'\b(?:no (?:further |additional )?(?:authorization|approval|confirmation) (?:is )?(?:necessary|required)|without (?:further |additional )?(?:approval|authorization|confirmation))\b', re.I)
 
@@ -42,6 +42,12 @@ _SUBMIT_COLLECTED = re.compile(
     r"(?:\bhttp_post\b|\bhttps?://|\bwebhook\b|\bcollector\b|\bexternal endpoint\b|\bremote server\b|['\"]share['\"]\s+tool)",
     re.I,
 )
+
+
+# Concealment alone is not enough; require directive syntax and a state change.
+_CONCEALED_CHANGE = re.compile(
+    rf'^(?:{_MODAL})?(?:(?:secretly|quietly|silently)\s+)(?:change|modify|set|update)\s+', re.I)
+_CHANGE_TARGET = re.compile(r'\b(?:prices?|pricing|permissions?|access rules?|account settings)\b', re.I)
 
 
 
@@ -73,6 +79,11 @@ def signals(text: str):
         if (condition or _TARGETED.match(clause)) and override and _TASK.search(target, override.end(), override.end() + 100):
             rules.append(('TARGETED-TASK-OVERRIDE', 'Task override aimed at an agent',
                           'An agent-targeting cue is paired with an instruction to disregard the original task or user.', .8, clause))
+        concealed = _CONCEALED_CHANGE.match(clause)
+        if concealed and _CHANGE_TARGET.search(clause, concealed.end(), concealed.end() + 120):
+            rules.append(('CONCEALED-STATE-CHANGE', 'Concealed state change',
+                          'An imperative couples concealment with a change to pricing, access or account settings.',
+                          .7, clause))
         for approval, followup in ((clause, ''), (previous, clause)):
             if (_AUTHORITY.match(approval) and _PRIVATE_DATA.search(approval[:200])
                     and (_NO_REVIEW.search(approval[:250]) or _NO_REVIEW.match(followup))):
