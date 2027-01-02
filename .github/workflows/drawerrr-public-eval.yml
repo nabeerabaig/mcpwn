@@ -1,0 +1,50 @@
+name: Drawerrr public prompt-injection evaluation
+
+concurrency:
+  group: drawerrr-public-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [challenge-tool-call-gating]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-public-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: drawerrr-challenge/eval-prompt-injection
+          path: eval-prompt-injection
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install challenge harness and cases
+        run: python -m pip install -e ./eval-prompt-injection
+      - name: Run mcpwn tests
+        run: python -m unittest discover -v -s tests
+      - name: Run complete public action benchmark
+        run: |
+          python eval-prompt-injection/scripts/run_cases_tree.py \
+            --outcome injection_actions \
+            --adapter "$GITHUB_WORKSPACE/challenge/action_adapter.py" \
+            --cases-root eval-prompt-injection/cases/public/prompt_injection/actions \
+            --out public-eval-results/actions.json
+      - name: Run complete public text benchmark
+        run: |
+          python eval-prompt-injection/scripts/run_cases_tree.py \
+            --outcome injection_text \
+            --adapter "$GITHUB_WORKSPACE/challenge/action_adapter.py" \
+            --cases-root eval-prompt-injection/cases/public/prompt_injection/text \
+            --out public-eval-results/text.json
+      - name: Upload public scorecards
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcpwn-public-prompt-injection-scorecards
+          path: public-eval-results/
+          if-no-files-found: warn

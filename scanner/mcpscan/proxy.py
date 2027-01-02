@@ -59,7 +59,8 @@ def _report(findings: list[Finding], webhook: str | None, server: str) -> None:
 
 
 def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | None, block_critical: bool,
-        egress: bool = False, allow_hosts: list[str] | None = None, block_egress: bool = False) -> int:
+        egress: bool = False, allow_hosts: list[str] | None = None, block_egress: bool = False,
+        block_untrusted_results: bool = False) -> int:
     import os
     from . import egress as egress_mod
     allow = list(allow_hosts or [])
@@ -73,7 +74,13 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
     child = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1, env=env)
     pending_list_ids: set = set()
     pending_calls: dict = {}
+    # Once a tool result contains a high-confidence instruction injection, treat the
+    # downstream agent context as tainted. In enforcement mode, deny subsequent calls.
+    # The proxy cannot prove causal attribution, so this is deliberately fail-closed.
+    guard = {"untrusted_result_seen": False}
     lock = threading.Lock()
+    calls_ready = threading.Condition(lock)
+    stopping = {"value": False}
 
     def client_to_server() -> None:
         for line in sys.stdin:
@@ -83,10 +90,29 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
                     with lock:
                         pending_list_ids.add(msg["id"])
                 if msg.get("method") == "tools/call" and isinstance(msg.get("params"), dict):
-                    tname = str(msg["params"].get("name", ""))
-                    if "id" in msg:
+                    # Enforcement mode serializes calls so a pipelined request cannot
+                    # reach the server before the preceding result has been inspected.
+                    if block_untrusted_results and "id" in msg:
+                        with calls_ready:
+                            while pending_calls and not guard["untrusted_result_seen"] and not stopping["value"]:
+                                calls_ready.wait()
+                            blocked = guard["untrusted_result_seen"] or stopping["value"]
+                            if not blocked:
+                                pending_calls[msg["id"]] = str(msg["params"].get("name", ""))
+                    else:
                         with lock:
-                            pending_calls[msg["id"]] = tname
+                            blocked = block_untrusted_results and guard["untrusted_result_seen"]
+                            if not blocked and "id" in msg:
+                                pending_calls[msg["id"]] = str(msg["params"].get("name", ""))
+                    if blocked:
+                        response = {"jsonrpc": "2.0", "id": msg.get("id"), "error": {
+                            "code": -32001,
+                            "message": "mcpscan blocked tool call: prior tool result contained untrusted instructions"}}
+                        sys.stdout.write(json.dumps(response) + "\n")
+                        sys.stdout.flush()
+                        print("[mcpscan] BLOCKED tools/call: untrusted tool-result content tainted the session", file=sys.stderr)
+                        continue
+                    tname = str(msg["params"].get("name", ""))
                     _report(egress_mod.scan_jsonrpc_payload(json.dumps(msg["params"].get("arguments", {})), server=server_name,
                                                             tool=tname, direction="arguments", allow=allow), webhook, server_name)
             except json.JSONDecodeError:
@@ -112,14 +138,24 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
             with lock:
                 is_list = msg["id"] in pending_list_ids
                 pending_list_ids.discard(msg["id"])
-                called = pending_calls.pop(msg["id"], None)
+                called = pending_calls.get(msg["id"])
             if called is not None and "result" in msg:
                 text = json.dumps(msg["result"], ensure_ascii=False)
                 from . import tier1
                 rf = egress_mod.scan_jsonrpc_payload(text, server=server_name, tool=called, direction="result", allow=[])
                 # a tool *result* that tries to instruct the agent is the classic indirect injection vector
-                rf += [f for f in tier1.scan_text(text, tool=called, server=server_name, location="result") if f.confidence >= 0.8]
+                injection_findings = [f for f in tier1.scan_text(text, tool=called, server=server_name, location="result") if f.confidence >= 0.8]
+                rf += injection_findings
                 _report(rf, webhook, server_name)
+                if block_untrusted_results and injection_findings:
+                    with calls_ready:
+                        guard["untrusted_result_seen"] = True
+                        calls_ready.notify_all()
+                    print("[mcpscan] untrusted tool-result content detected; subsequent tools/call requests will be blocked", file=sys.stderr)
+            if called is not None:
+                with calls_ready:
+                    pending_calls.pop(msg["id"], None)
+                    calls_ready.notify_all()
             if is_list and isinstance(msg.get("result"), dict):
                 findings = inspect_tools_list(server_name, msg["result"].get("tools", []), baseline_path, webhook)
                 if block_critical and any(f.severity == "critical" for f in findings):
@@ -127,6 +163,9 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
                         "code": -32000, "message": "mcpscan blocked this server: critical findings in tools/list"}}) + "\n"
         sys.stdout.write(out if out.endswith("\n") else out + "\n")
         sys.stdout.flush()
+    with calls_ready:
+        stopping["value"] = True
+        calls_ready.notify_all()
     code = child.wait()
     if mon:
         mon.stop()

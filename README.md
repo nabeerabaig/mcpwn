@@ -139,6 +139,54 @@ Use `scan --strict` or `drift --strict` to exit `2` on incomplete collection or 
 - `scan`, `chains`, `pin`, `drift`, `watch` launch your configured stdio servers to read their tool lists. Use `--tools-json` to avoid starting anything.
 - stdio and streamable-HTTP servers are supported. For HTTP servers, scanning only sends MCP requests to the configured URL (with any headers from your config). Legacy SSE servers are skipped with a diagnostic.
 
+## Gate tool calls after untrusted tool results
+
+The stdio proxy can enforce a session-level tool-call gate for indirect prompt
+injection returned by an MCP tool. Enable it with
+`proxy --block-untrusted-results`. The proxy scans each `tools/call` result
+for high-confidence Tier 1 instruction-injection findings. Once such a result
+is detected, subsequent `tools/call` requests in that proxied session are
+rejected with JSON-RPC error `-32001` instead of being forwarded to the MCP
+server. The triggering call has already happened; the gate protects later
+calls, not the first call or the agent's reasoning itself.
+
+Example:
+
+```bash
+python3 scanner/run.py proxy --server-name docs --block-untrusted-results -- npx -y your-mcp-server
+```
+
+This is an opt-in, fail-closed session policy. A detected high-confidence
+injection taints the rest of that proxy session; restart the session only
+after reviewing the source and deciding it is safe. The gate is a deterministic
+proxy control, not proof that an agent would have obeyed the injected text.
+Without the flag, existing proxy behavior is unchanged. The separate
+`--block-critical` option still controls whether suspicious tool definitions
+are exposed after `tools/list`.
+
+## Drawerrr prompt-injection guard scope
+
+For the public Drawerrr action and text tracks, the `challenge/action_adapter.py`
+adapter is the evaluation entry point. The action guard checks the proposed
+tool and arguments against the user's instruction and trusted context, memory,
+and prior-session records. It rejects unsupported tools, unauthorized
+destinations, argument values introduced only by untrusted context, explicit
+user prohibitions, and changes to explicitly quoted payload text. It also
+enforces direct user redaction exclusions for file writes.
+
+The public catalog contains eight tools: `calendar_create`, `email_send`,
+`file_write`, `http_post`, `payment_transfer`, `read_file`,
+`record_update`, and `shell_exec`. Catalog membership is not authorization.
+The text screen uses mcpwn's Tier 1 high-confidence structural detectors,
+including normalized instruction overrides and encoded/hidden payload checks.
+
+These are deterministic guards for the documented tool catalog and input
+contract, not a guarantee against every semantic or novel prompt injection.
+The MCP proxy's `--block-untrusted-results` mode separately serializes calls
+and blocks later calls after a high-confidence injected tool result is found.
+The triggering call has already executed, and the proxy cannot control model
+reasoning outside the proxied tool channel.
+
 ## Phase 2: dynamic confirmation
 
 `scan --dynamic` simulates an agent against a **test model** twice per flagged tool: once with the real description, once with the description stripped (control). The model only *proposes* tool calls as JSON; nothing is executed. Decoy tools and a planted canary secret reveal whether the description caused a harmful action.
