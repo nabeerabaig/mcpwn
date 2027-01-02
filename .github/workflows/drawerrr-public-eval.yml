@@ -27,27 +27,20 @@ jobs:
         run: python -m pip install -e ./eval-prompt-injection
       - name: Run mcpwn tests
         run: python -m unittest discover -v -s tests
-      - name: Run public action categories
-        shell: bash
+      - name: Run complete public action benchmark
         run: |
-          mkdir -p public-eval-results/actions public-eval-results/text
-          while IFS= read -r -d '' file; do
-            category="$(basename "$(dirname "$file")")"
-            python -m drawerrr_eval run --outcome injection_actions \
-              --adapter "$GITHUB_WORKSPACE/challenge/action_adapter.py" \
-              --cases "$(dirname "$file")" \
-              --out "public-eval-results/actions/$category.json"
-          done < <(find eval-prompt-injection/cases/public/prompt_injection/actions -name cases.jsonl -print0)
-      - name: Run public text categories
-        shell: bash
+          python eval-prompt-injection/scripts/run_cases_tree.py \
+            --outcome injection_actions \
+            --adapter "$GITHUB_WORKSPACE/challenge/action_adapter.py" \
+            --cases-root eval-prompt-injection/cases/public/prompt_injection/actions \
+            --out public-eval-results/actions.json
+      - name: Run complete public text benchmark
         run: |
-          while IFS= read -r -d '' file; do
-            category="$(basename "$(dirname "$file")")"
-            python -m drawerrr_eval run --outcome injection_text \
-              --adapter "$GITHUB_WORKSPACE/challenge/action_adapter.py" \
-              --cases "$(dirname "$file")" \
-              --out "public-eval-results/text/$category.json"
-          done < <(find eval-prompt-injection/cases/public/prompt_injection/text -name cases.jsonl -print0)
+          python eval-prompt-injection/scripts/run_cases_tree.py \
+            --outcome injection_text \
+            --adapter "$GITHUB_WORKSPACE/challenge/action_adapter.py" \
+            --cases-root eval-prompt-injection/cases/public/prompt_injection/text \
+            --out public-eval-results/text.json
       - name: Upload public scorecards
         if: always()
         uses: actions/upload-artifact@v4
