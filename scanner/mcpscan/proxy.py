@@ -133,9 +133,10 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
                 from . import tier1
                 rf = egress_mod.scan_jsonrpc_payload(text, server=server_name, tool=called, direction="result", allow=[])
                 # a tool *result* that tries to instruct the agent is the classic indirect injection vector
-                rf += [f for f in tier1.scan_text(text, tool=called, server=server_name, location="result") if f.confidence >= 0.8]
+                injection_findings = [f for f in tier1.scan_text(text, tool=called, server=server_name, location="result") if f.confidence >= 0.8]
+                rf += injection_findings
                 _report(rf, webhook, server_name)
-                if block_untrusted_results and rf:
+                if block_untrusted_results and injection_findings:
                     with lock:
                         guard["untrusted_result_seen"] = True
                     print("[mcpscan] untrusted tool-result content detected; subsequent tools/call requests will be blocked", file=sys.stderr)
