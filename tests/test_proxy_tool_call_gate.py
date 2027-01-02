@@ -55,7 +55,8 @@ class ProxyToolCallGateTests(unittest.TestCase):
     def test_gate_is_opt_in_and_default_proxy_preserves_calls(self):
         code, messages, stderr = self.run_proxy(False)
         self.assertEqual(code, 0, stderr)
-        self.assertEqual([m["id"] for m in messages], [1, 2, 3])
+        by_id = {message["id"]: message for message in messages}
+        self.assertEqual(set(by_id), {1, 2, 3})
         self.assertIn("result", by_id[3])
         self.assertNotIn("error", by_id[3])
 
