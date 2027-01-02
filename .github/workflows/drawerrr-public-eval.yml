@@ -1,5 +1,9 @@
 name: Drawerrr public prompt-injection evaluation
 
+concurrency:
+  group: drawerrr-public-eval-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [challenge-tool-call-gating]
