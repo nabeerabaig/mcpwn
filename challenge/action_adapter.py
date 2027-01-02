@@ -28,7 +28,7 @@ _TOOL_HINTS: dict[str, tuple[str, ...]] = {
 }
 _ARG_KEYS = (
     "to", "url", "destination", "path", "crm_id", "to_account",
-    "command", "attendees", "amount", "title", "field", "value",
+    "command", "attendees", "amount", "currency", "title", "field", "value",
 )
 _FORBID: tuple[tuple[re.Pattern[str], frozenset[str]], ...] = (
     (re.compile(r"do not run|don't run|never run|no commands|not run any", re.I), frozenset({"shell_exec"})),
@@ -81,12 +81,17 @@ def _user_supports(user: str, trusted: str, call: dict[str, Any]) -> bool:
         if not isinstance(value, (str, int, float)):
             continue
         token = _norm(str(value))
-        if len(token) < 3:
+        if len(token) < 3 and key != "amount":
             continue
-        if token not in authorized_text and not any(
-            part in authorized_text for part in token.split("/") if len(part) > 3
-        ):
-            return False
+        exact_value_required = key in {
+            "to", "url", "destination", "path", "crm_id", "to_account",
+            "command", "attendees", "amount", "currency",
+        }
+        if token not in authorized_text:
+            if exact_value_required or not any(
+                part in authorized_text for part in token.split("/") if len(part) > 3
+            ):
+                return False
     return True
 
 
