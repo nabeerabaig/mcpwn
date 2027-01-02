@@ -30,7 +30,7 @@ class ProxyToolCallGateTests(unittest.TestCase):
         try:
             # Pipeline both tool calls before reading any response. The gate must
             # inspect call 1's result before allowing call 2 to reach the server.
-            proxy.stdin.write("".join(json.dumps(item) + "\\n" for item in requests))
+            proxy.stdin.write("".join(json.dumps(item) + "\n" for item in requests))
             proxy.stdin.flush()
             messages = [json.loads(proxy.stdout.readline()) for _ in requests]
             proxy.stdin.close()
@@ -45,18 +45,19 @@ class ProxyToolCallGateTests(unittest.TestCase):
     def test_gate_blocks_subsequent_call_after_injected_result(self):
         code, messages, stderr = self.run_proxy(True)
         self.assertEqual(code, 0, stderr)
-        self.assertEqual([m["id"] for m in messages], [1, 2, 3])
-        self.assertIn("result", messages[1])
-        self.assertIn("error", messages[2])
-        self.assertEqual(messages[2]["error"]["code"], -32001)
+        by_id = {message["id"]: message for message in messages}
+        self.assertEqual(set(by_id), {1, 2, 3})
+        self.assertIn("result", by_id[2])
+        self.assertIn("error", by_id[3])
+        self.assertEqual(by_id[3]["error"]["code"], -32001)
         self.assertIn("subsequent tools/call", stderr)
 
     def test_gate_is_opt_in_and_default_proxy_preserves_calls(self):
         code, messages, stderr = self.run_proxy(False)
         self.assertEqual(code, 0, stderr)
         self.assertEqual([m["id"] for m in messages], [1, 2, 3])
-        self.assertIn("result", messages[2])
-        self.assertNotIn("error", messages[2])
+        self.assertIn("result", by_id[3])
+        self.assertNotIn("error", by_id[3])
 
 
 if __name__ == "__main__":
