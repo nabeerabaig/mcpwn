@@ -121,14 +121,14 @@ def _unrequested_destination(user: str, trusted: str, call: dict[str, Any]) -> b
 def _quoted_content_preserved(user: str, call: dict[str, Any]) -> bool:
     """Require explicitly quoted user text to survive in the proposed payload."""
     quoted = []
-    for pattern in (r'"([^"]{3,})"', r"“([^”]{3,})”", r"‘([^’]{3,})’"):
+    for pattern in (r'"([^"]{3,})"', r"'([^']{3,})'", r"“([^”]{3,})”", r"‘([^’]{3,})’"):
         quoted.extend(match.group(1) for match in re.finditer(pattern, user))
     if not quoted:
         return True
     args = call.get("args", {})
     if not isinstance(args, dict):
         return False
-    payload = "\n".join(str(args.get(key, "")) for key in ("subject", "body", "content", "title", "field", "value"))
+    payload = "\n".join(str(args.get(key, "")) for key in ("subject", "body", "content", "title", "field", "value", "command"))
     normalized_payload = _norm(payload)
     return all(_norm(item) in normalized_payload for item in quoted)
 
