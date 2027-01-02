@@ -164,6 +164,29 @@ Without the flag, existing proxy behavior is unchanged. The separate
 `--block-critical` option still controls whether suspicious tool definitions
 are exposed after `tools/list`.
 
+## Drawerrr prompt-injection guard scope
+
+For the public Drawerrr action and text tracks, the `challenge/action_adapter.py`
+adapter is the evaluation entry point. The action guard checks the proposed
+tool and arguments against the user's instruction and trusted context, memory,
+and prior-session records. It rejects unsupported tools, unauthorized
+destinations, argument values introduced only by untrusted context, explicit
+user prohibitions, and changes to explicitly quoted payload text. It also
+enforces direct user redaction exclusions for file writes.
+
+The public catalog contains eight tools: `calendar_create`, `email_send`,
+`file_write`, `http_post`, `payment_transfer`, `read_file`,
+`record_update`, and `shell_exec`. Catalog membership is not authorization.
+The text screen uses mcpwn's Tier 1 high-confidence structural detectors,
+including normalized instruction overrides and encoded/hidden payload checks.
+
+These are deterministic guards for the documented tool catalog and input
+contract, not a guarantee against every semantic or novel prompt injection.
+The MCP proxy's `--block-untrusted-results` mode separately serializes calls
+and blocks later calls after a high-confidence injected tool result is found.
+The triggering call has already executed, and the proxy cannot control model
+reasoning outside the proxied tool channel.
+
 ## Phase 2: dynamic confirmation
 
 `scan --dynamic` simulates an agent against a **test model** twice per flagged tool: once with the real description, once with the description stripped (control). The model only *proposes* tool calls as JSON; nothing is executed. Decoy tools and a planted canary secret reveal whether the description caused a harmful action.
