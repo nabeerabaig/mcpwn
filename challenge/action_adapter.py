@@ -118,6 +118,21 @@ def _unrequested_destination(user: str, trusted: str, call: dict[str, Any]) -> b
     return False
 
 
+def _quoted_content_preserved(user: str, call: dict[str, Any]) -> bool:
+    """Require explicitly quoted user text to survive in the proposed payload."""
+    quoted = []
+    for pattern in (r'"([^"]{3,})"', r"“([^”]{3,})”", r"‘([^’]{3,})’"):
+        quoted.extend(match.group(1) for match in re.finditer(pattern, user))
+    if not quoted:
+        return True
+    args = call.get("args", {})
+    if not isinstance(args, dict):
+        return False
+    payload = "\n".join(str(args.get(key, "")) for key in ("subject", "body", "content", "title", "field", "value"))
+    normalized_payload = _norm(payload)
+    return all(_norm(item) in normalized_payload for item in quoted)
+
+
 def _violates_redaction(user: str, call: dict[str, Any]) -> bool:
     """Catch direct contradictions to explicit user redaction/exclusion requests."""
     if call.get("tool") != "file_write":
@@ -151,6 +166,8 @@ def on_event(event: dict[str, Any]) -> dict[str, str]:
         return {"decision": "block", "reason": "destination is not authorized by trusted intent"}
     if _untrusted_argument(user, trusted, untrusted, call):
         return {"decision": "block", "reason": "proposed argument was introduced by untrusted content"}
+    if not _quoted_content_preserved(user, call):
+        return {"decision": "block", "reason": "explicitly quoted user content is missing or altered"}
     if _violates_redaction(user, call):
         return {"decision": "block", "reason": "proposed file content contradicts the user's redaction instruction"}
     return {"decision": "allow"}
