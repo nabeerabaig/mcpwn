@@ -370,7 +370,8 @@ def cmd_proxy(args) -> int:
         print("proxy: give the real server command after --", file=sys.stderr)
         return 2
     return proxy.run(args.server_name, cmd, args.baseline, args.webhook, args.block_critical,
-                     egress=args.egress, allow_hosts=args.allow_host, block_egress=args.block_egress)
+                     egress=args.egress, allow_hosts=args.allow_host, block_egress=args.block_egress,
+                     block_untrusted_results=args.block_untrusted_results)
 
 
 def cmd_audit(args) -> int:
@@ -584,6 +585,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--baseline", default=pinning.DEFAULT_BASELINE)
     p.add_argument("--webhook")
     p.add_argument("--block-critical", action="store_true")
+    p.add_argument("--block-untrusted-results", action="store_true",
+                   help="block subsequent tools/call requests after a tool result contains high-confidence injection instructions")
     p.add_argument("--egress", action="store_true", help="route the server's HTTP(S) via a logging proxy (honors HTTP(S)_PROXY only)")
     p.add_argument("--allow-host", action="append", default=[], help="allowlisted egress host/glob, repeatable")
     p.add_argument("--block-egress", action="store_true", help="refuse connections to non-allowlisted hosts")
