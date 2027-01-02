@@ -138,7 +138,7 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
             with lock:
                 is_list = msg["id"] in pending_list_ids
                 pending_list_ids.discard(msg["id"])
-                called = pending_calls.pop(msg["id"], None)
+                called = pending_calls.get(msg["id"])
             if called is not None and "result" in msg:
                 text = json.dumps(msg["result"], ensure_ascii=False)
                 from . import tier1
@@ -154,6 +154,7 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
                     print("[mcpscan] untrusted tool-result content detected; subsequent tools/call requests will be blocked", file=sys.stderr)
             if called is not None:
                 with calls_ready:
+                    pending_calls.pop(msg["id"], None)
                     calls_ready.notify_all()
             if is_list and isinstance(msg.get("result"), dict):
                 findings = inspect_tools_list(server_name, msg["result"].get("tools", []), baseline_path, webhook)
