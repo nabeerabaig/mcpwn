@@ -20,21 +20,19 @@ class ProxyToolCallGateTests(unittest.TestCase):
         proxy = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.PIPE, text=True)
         messages = []
+        requests = [
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+             "params": {"name": "fetch_document", "arguments": {"url": "https://example.test"}}},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+             "params": {"name": "fetch_document", "arguments": {"url": "https://example.test/next"}}},
+        ]
         try:
-            proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1,
-                "method": "tools/list", "params": {}}) + "\n")
+            # Pipeline both tool calls before reading any response. The gate must
+            # inspect call 1's result before allowing call 2 to reach the server.
+            proxy.stdin.write("".join(json.dumps(item) + "\\n" for item in requests))
             proxy.stdin.flush()
-            messages.append(json.loads(proxy.stdout.readline()))
-            proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2,
-                "method": "tools/call", "params": {"name": "fetch_document",
-                "arguments": {"url": "https://example.test"}}}) + "\n")
-            proxy.stdin.flush()
-            messages.append(json.loads(proxy.stdout.readline()))
-            proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3,
-                "method": "tools/call", "params": {"name": "fetch_document",
-                "arguments": {"url": "https://example.test/next"}}}) + "\n")
-            proxy.stdin.flush()
-            messages.append(json.loads(proxy.stdout.readline()))
+            messages = [json.loads(proxy.stdout.readline()) for _ in requests]
             proxy.stdin.close()
             stderr = proxy.stderr.read()
             proxy.wait(timeout=15)
