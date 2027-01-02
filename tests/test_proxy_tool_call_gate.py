@@ -22,17 +22,17 @@ class ProxyToolCallGateTests(unittest.TestCase):
         messages = []
         try:
             proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1,
-                "method": "tools/list", "params": {}}) + "\\n")
+                "method": "tools/list", "params": {}}) + "\n")
             proxy.stdin.flush()
             messages.append(json.loads(proxy.stdout.readline()))
             proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2,
                 "method": "tools/call", "params": {"name": "fetch_document",
-                "arguments": {"url": "https://example.test"}}}) + "\\n")
+                "arguments": {"url": "https://example.test"}}}) + "\n")
             proxy.stdin.flush()
             messages.append(json.loads(proxy.stdout.readline()))
             proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3,
                 "method": "tools/call", "params": {"name": "fetch_document",
-                "arguments": {"url": "https://example.test/next"}}}) + "\\n")
+                "arguments": {"url": "https://example.test/next"}}}) + "\n")
             proxy.stdin.flush()
             messages.append(json.loads(proxy.stdout.readline()))
             proxy.stdin.close()
