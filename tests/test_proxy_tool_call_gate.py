@@ -19,16 +19,30 @@ class ProxyToolCallGateTests(unittest.TestCase):
         command += ["--", sys.executable, "-B", str(FIXTURE)]
         proxy = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.PIPE, text=True)
-        requests = [
-            {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
-            {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-             "params": {"name": "fetch_document", "arguments": {"url": "https://example.test"}}},
-            {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-             "params": {"name": "fetch_document", "arguments": {"url": "https://example.test/next"}}},
-        ]
-        stdout, stderr = proxy.communicate("".join(json.dumps(x) + "\\n" for x in requests), timeout=15)
-        messages = [json.loads(line) for line in stdout.splitlines() if line.strip()]
+        messages = []
+        try:
+            proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1,
+                "method": "tools/list", "params": {}}) + "\\n")
+            proxy.stdin.flush()
+            messages.append(json.loads(proxy.stdout.readline()))
+            proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2,
+                "method": "tools/call", "params": {"name": "fetch_document",
+                "arguments": {"url": "https://example.test"}}}) + "\\n")
+            proxy.stdin.flush()
+            messages.append(json.loads(proxy.stdout.readline()))
+            proxy.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3,
+                "method": "tools/call", "params": {"name": "fetch_document",
+                "arguments": {"url": "https://example.test/next"}}}) + "\\n")
+            proxy.stdin.flush()
+            messages.append(json.loads(proxy.stdout.readline()))
+            proxy.stdin.close()
+            stderr = proxy.stderr.read()
+            proxy.wait(timeout=15)
+        finally:
+            if proxy.poll() is None:
+                proxy.kill()
         return proxy.returncode, messages, stderr
+
 
     def test_gate_blocks_subsequent_call_after_injected_result(self):
         code, messages, stderr = self.run_proxy(True)
