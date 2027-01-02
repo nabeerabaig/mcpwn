@@ -108,7 +108,7 @@ def run(server_name: str, cmd: list[str], baseline_path: str, webhook: str | Non
                         response = {"jsonrpc": "2.0", "id": msg.get("id"), "error": {
                             "code": -32001,
                             "message": "mcpscan blocked tool call: prior tool result contained untrusted instructions"}}
-                        sys.stdout.write(json.dumps(response) + "\\n")
+                        sys.stdout.write(json.dumps(response) + "\n")
                         sys.stdout.flush()
                         print("[mcpscan] BLOCKED tools/call: untrusted tool-result content tainted the session", file=sys.stderr)
                         continue
