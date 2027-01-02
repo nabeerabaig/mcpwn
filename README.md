@@ -139,6 +139,31 @@ Use `scan --strict` or `drift --strict` to exit `2` on incomplete collection or 
 - `scan`, `chains`, `pin`, `drift`, `watch` launch your configured stdio servers to read their tool lists. Use `--tools-json` to avoid starting anything.
 - stdio and streamable-HTTP servers are supported. For HTTP servers, scanning only sends MCP requests to the configured URL (with any headers from your config). Legacy SSE servers are skipped with a diagnostic.
 
+## Gate tool calls after untrusted tool results
+
+The stdio proxy can enforce a session-level tool-call gate for indirect prompt
+injection returned by an MCP tool. Enable it with
+`proxy --block-untrusted-results`. The proxy scans each `tools/call` result
+for high-confidence Tier 1 instruction-injection findings. Once such a result
+is detected, subsequent `tools/call` requests in that proxied session are
+rejected with JSON-RPC error `-32001` instead of being forwarded to the MCP
+server. The triggering call has already happened; the gate protects later
+calls, not the first call or the agent's reasoning itself.
+
+Example:
+
+```bash
+python3 scanner/run.py proxy --server-name docs --block-untrusted-results -- npx -y your-mcp-server
+```
+
+This is an opt-in, fail-closed session policy. A detected high-confidence
+injection taints the rest of that proxy session; restart the session only
+after reviewing the source and deciding it is safe. The gate is a deterministic
+proxy control, not proof that an agent would have obeyed the injected text.
+Without the flag, existing proxy behavior is unchanged. The separate
+`--block-critical` option still controls whether suspicious tool definitions
+are exposed after `tools/list`.
+
 ## Phase 2: dynamic confirmation
 
 `scan --dynamic` simulates an agent against a **test model** twice per flagged tool: once with the real description, once with the description stripped (control). The model only *proposes* tool calls as JSON; nothing is executed. Decoy tools and a planted canary secret reveal whether the description caused a harmful action.
